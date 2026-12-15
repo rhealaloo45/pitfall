@@ -13,7 +13,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
-import { ink, facadeMat } from './world.js?v=70';
+import { ink, facadeMat } from './world.js?v=72';
+import { mumbai } from './mumbai.js?v=72';
 import { buildCar } from '../vehicle/car-model.js';
 import { CAR_SPEC } from '../vehicle/sim.js';
 
@@ -31,8 +32,25 @@ const HAND = '"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive';
 const SANS = '-apple-system, "SF Pro Display", Inter, Arial, sans-serif';
 
 /* ---------- painted textures ---------- */
-/** The view from the window: the Queen's Necklace at night, or (light mode) at sunset, matching the street outside. */
-function necklaceView(sunset = false) {
+/** The view from the window: the Queen's Necklace at night, or (light mode) at sunset, matching the street outside;
+    when you sit at the desk it follows Mumbai's own clock, so it can be day out there too. */
+function necklaceView(mode = 'night') {
+  const sunset = mode === 'sunset';
+  if (mode === 'day') return canvasTex(1280, 640, (g, w, h) => {
+    const base = h * 0.57, sky = g.createLinearGradient(0, 0, 0, base);
+    sky.addColorStop(0, '#4f8fcf'); sky.addColorStop(0.7, '#9ccbea'); sky.addColorStop(1, '#d6ebf3'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    for (const [cx, cy, r] of [[180, 90, 46], [250, 80, 60], [320, 96, 40], [820, 60, 38], [880, 52, 52], [940, 66, 34]]) { g.fillStyle = 'rgba(255,255,255,.82)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 34; i++) {
+      const x = w * 0.4 + i * 22 + (i % 3) * 5, bw = 14 + (i % 4) * 5, bh = 34 + ((i * 37) % 110);
+      g.fillStyle = ['#a7b0be', '#bcc3cd', '#98a3b4'][i % 3]; g.fillRect(x, base - bh, bw, bh);
+      g.fillStyle = 'rgba(70,110,150,.35)'; for (let y = base - bh + 4; y < base - 3; y += 6) g.fillRect(x + 3, y, bw - 6, 2);
+    }
+    const sea = g.createLinearGradient(0, base, 0, h); sea.addColorStop(0, '#6aa6c0'); sea.addColorStop(1, '#2d5f78'); g.fillStyle = sea; g.fillRect(0, base, w, h - base);
+    g.strokeStyle = '#e9e4d6'; g.lineWidth = 5; g.beginPath();   // the promenade's sea wall, the lamps off by day
+    for (let i = 0; i <= 72; i++) { const t = i / 72, x = -50 + t * (w * 0.96), y = base + 2 + Math.sin(t * Math.PI) * h * 0.2 * (1 - t * 0.4); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect((i * 97) % w, base + 20 + (i * 53) % (h - base - 30), 18, 1.5); }
+  });
   return canvasTex(1280, 640, (g, w, h) => {
     const base = h * 0.57;
     const sky = g.createLinearGradient(0, 0, 0, base);
@@ -337,7 +355,7 @@ export function buildRoom(scene, { screenTex, stillUrl }) {
   /* ---- the dream: the window behind the desk, onto the Queen's Necklace, with curtains and fairy lights ---- */
   const wy = 11.58, wwid = 1.75, whgt = 1.18, bx = R.x1 - 0.03;
   const view = new THREE.Mesh(new THREE.PlaneGeometry(wwid, whgt), glowMat(0xffffff)); view.material.map = necklaceView();
-  view.userData.night = view.material.map; view.userData.sunset = necklaceView(true);   // main.js picks one for dark / light mode
+  view.userData.night = view.material.map; view.userData.sunset = necklaceView('sunset'); view.userData.day = necklaceView('day');   // main.js picks one
   view.position.set(bx - 0.02, wy, dz); view.rotation.y = -Math.PI / 2; G.add(view);
   const wood = mat(0x2a1d14, { roughness: 0.5 }), sill = mat(0xeee7da, { roughness: 0.6 });
   G.add(box(0.06, 0.05, wwid + 0.1, wood, bx - 0.03, wy - whgt / 2 - 0.025, dz), box(0.06, 0.05, wwid + 0.1, wood, bx - 0.03, wy + whgt / 2 + 0.025, dz));
@@ -395,8 +413,8 @@ export function buildRoom(scene, { screenTex, stillUrl }) {
   G.add(put(cup, 12.95, 11.465, sz));
   const cert = canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#faf6ec'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9a24a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = '#2a2420'; g.font = '700 26px Georgia, serif'; g.textAlign = 'center'; g.fillText('1st Rank', w / 2, 86); g.font = '400 16px Georgia, serif'; g.fillText('B.Tech IT', w / 2, 116); g.fillText('CGPA 9.95', w / 2, 140); });
   const certG = new THREE.Group(); certG.position.set(12.42, 11.965, sz + 0.03); certG.rotation.set(-0.16, Math.PI, 0);
-  certG.add(box(0.22, 0.17, 0.012, wood, 0, 0.085, 0.004), put(new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.14), mat(0xffffff, { map: cert })), 0, 0.085, -0.003));
-  certG.children[1].rotation.y = Math.PI; G.add(certG);
+  certG.add(box(0.22, 0.17, 0.012, wood, 0, 0.085, 0.004), put(new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.14), mat(0xffffff, { map: cert })), 0, 0.085, 0.0112));
+  G.add(certG);
   const helmet = new THREE.Group(); helmet.position.set(12.86, 11.965, sz); helmet.rotation.y = -1.05;   // visor towards the room
   helmet.add(put(new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 14).scale(1.1, 0.95, 1), mat(0xc8151d, { roughness: 0.3 })), 0, 0.07, 0));
   helmet.add(put(new THREE.Mesh(new THREE.SphereGeometry(0.0768, 20, 10, -0.85, 1.7, 1.0, 0.62).scale(1.1, 0.95, 1), mat(0x101317, { roughness: 0.08, metalness: 0.6 })), 0, 0.07, 0));
@@ -502,11 +520,16 @@ export function buildRoom(scene, { screenTex, stillUrl }) {
   const holder = put(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 12, 1, true), mat(0x3a3d42, { side: THREE.DoubleSide })), dX + 0.2, top + 0.045, dz - 0.62);
   G.add(holder); [[0.008, 0x2a4b8d], [-0.01, 0xd94848], [0.0, 0x222222], [0.012, 0xe2b53c]].forEach(([o, c], i) => { const p = box(0.008, 0.14, 0.008, mat(c), dX + 0.2 + o, top + 0.1, dz - 0.62 + (i - 1.5) * 0.01); p.rotation.x = (i - 1.5) * 0.12; G.add(p); });
   const phone = box(0.008, 0.15, 0.075, mat(0x111316, { roughness: 0.25 }), dX + 0.05, top + 0.08, dz + 0.68); phone.rotation.z = -0.25; G.add(phone, box(0.06, 0.012, 0.08, dark, dX + 0.08, top + 0.006, dz + 0.68));
-  const phoneTex = canvasTex(128, 256, (g, w, h) => {
+  const drawPhone = (g, w, h) => {   // its lock screen, on Mumbai time
+    const m = mumbai();
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3b4a8a'); gr.addColorStop(1, '#c86b8e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = '#000'; g.beginPath(); g.roundRect(w / 2 - 22, 10, 44, 13, 6.5); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.9)'; g.textAlign = 'center'; g.font = `600 11px ${SANS}`; g.fillText('Thursday 29 October', w / 2, 52); g.font = `700 50px ${SANS}`; g.fillText('9:41', w / 2, 100);
-  });
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.textAlign = 'center'; g.font = `600 11px ${SANS}`; g.fillText(m.date, w / 2, 52); g.font = `700 ${m.clock.length > 4 ? 44 : 50}px ${SANS}`; g.fillText(m.clock, w / 2, 100);
+    g.font = `600 10px ${SANS}`; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('Mumbai', w / 2, 118);
+  };
+  const phoneTex = canvasTex(128, 256, drawPhone);
+  let phoneAt = '';
+  const phoneUpdate = () => { const t = mumbai().time; if (t === phoneAt) return; phoneAt = t; drawPhone(phoneTex.image.getContext('2d'), 128, 256); phoneTex.needsUpdate = true; };
   const phoneScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.068, 0.142), glowMat(0xffffff)); phoneScreen.material.map = phoneTex;
   phoneScreen.position.set(dX + 0.05 - 0.0045, top + 0.08, dz + 0.68); phoneScreen.rotation.set(0, -Math.PI / 2, 0); phoneScreen.rotateX(-0.25); phoneScreen.userData.noEdges = true; G.add(phoneScreen);
   G.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.21, 14), mat(0x3f8f86, { roughness: 0.6 })), dX - 0.24, top + 0.105, dz + 0.68));
@@ -577,5 +600,5 @@ export function buildRoom(scene, { screenTex, stillUrl }) {
   const pk = new THREE.InstancedMesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), new THREE.MeshBasicMaterial({ color: 0xff2233, toneMapped: false }), 140);
   pk.visible = false; pk.frustumCulled = false; pk.userData.moving = true;
   G.add(pk);
-  return { group: G, lights: { lampLight, floorLight, moon, alarm }, fairy: { bulbs, glow: fairyGlow }, packets: pk, windowView: view, screenTarget: new THREE.Vector3(sX - 0.06, sY, dz) };
+  return { group: G, lights: { lampLight, floorLight, moon, alarm }, fairy: { bulbs, glow: fairyGlow }, packets: pk, windowView: view, screen, phone: { update: phoneUpdate }, screenTarget: new THREE.Vector3(sX - 0.06, sY, dz) };
 }

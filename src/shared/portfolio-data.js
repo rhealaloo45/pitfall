@@ -161,6 +161,12 @@ const RESUME = {
   ],
   // where people skim (quick view, the command menu): strongest work first; the drive keeps its own order, set by its scenes
   showcase:['rag', 'chub-guard', 'brand-agent', 'agent-kit', 'logs', 'roadhawk', 'cattle', 'patterns'],
+  // what I'm doing now: the sticky note on the desk, and `cat now.txt` in its terminal. Keep it current.
+  now:{ updated:'December 2026', items:[
+    'AI Engineer at Tata Consultancy Services, since December 2025.',
+    'Building a Claude computer-use agent that benchmarks brands against their competitors across the marketing funnel.',
+    'chub-guard: the fix from the case study is in the repo, out with the next release.',
+    'Open to AI/ML engineering roles.'] },
   education:{
     school:{ name:'Villa Theresa High School', place:'Peddar Road, Mumbai', course:'ICSE Science (Class 10)', score:'91.83%', when:'Jun 2011 — May 2019' },
     junior:{ name:'K. C. College', place:'Churchgate, Mumbai', course:'HSC Science (Class 12)', score:'97.33% — among the top 1% of students across the board', when:'Aug 2019 — Jul 2021' },

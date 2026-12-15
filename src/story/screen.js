@@ -1,8 +1,11 @@
 /* The ultrawide on my desk, drawn on a canvas: a lock screen (the car as wallpaper, the visitor's own local time),
    then one window per beat of the story: the legal assistant answering from its documents, the editor where
    chub-guard flags an outdated API call, an agent driving a browser, and the log window where the anomaly pipeline
-   catches an attack. Illustrative (made-up documents, brands and logs) — the real projects are in the cards. */
+   catches an attack. Illustrative (made-up documents, brands and logs) — the real projects are in the cards.
+   When you take a seat at the desk it becomes a desktop: an icon per project, a terminal, the résumé.
+   Its clocks keep Mumbai time. */
 import * as THREE from 'three';
+import { mumbai } from './mumbai.js?v=72';
 
 const W = 1600, H = 672;   // ~21:9
 const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
@@ -33,13 +36,12 @@ const S = W / 2048;
 function drawLock() {
   wallpaper(0.08);
   g.save(); g.scale(S, S);
-  const now = new Date();
-  const date = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  const time = now.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?[ap]m/i, '');
+  const m = mumbai();
   const W = 2048, H = 860;
   g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.92)';
-  g.font = `600 44px ${SANS}`; g.fillText(date, W / 2, 190);
-  g.font = `300 200px ${SANS}`; g.fillText(time, W / 2, 380);
+  g.font = `600 44px ${SANS}`; g.fillText(m.short, W / 2, 190);
+  g.font = `300 200px ${SANS}`; g.fillText(m.clock, W / 2, 380);
+  g.font = `600 30px ${SANS}`; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('Mumbai', W / 2, 440);
   // avatar
   g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(W / 2, H - 170, 44, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#c9a6e8'; g.beginPath(); g.arc(W / 2, H - 170, 40, 0, Math.PI * 2); g.fill();
@@ -68,6 +70,12 @@ function window_(title, body, t, k, tint) {
   g.translate(x, y + 50); g.scale(ww / 1024, (wh - 50) / 590);
   body(t, k);
   g.restore();
+  chrome();
+  g.restore();
+}
+/** The Dock and the menu bar, in the 2048×860 space. */
+function chrome() {
+  const W = 2048, H = 860;
   // the Dock
   const icons = [['#1e1f24', '>_'], ['#2f6fed', '{ }'], ['#f2f2f2', '✎'], ['#34c759', '▶'], ['#ff9f0a', '♪'], ['#5e5ce6', '◐'], ['#ff375f', '♥'], ['#8e8e93', '⚙']];
   const is = 58, gap = 12, dw = icons.length * is + (icons.length + 1) * gap, dx = (W - dw) / 2, dy = H - is - 22;
@@ -82,10 +90,9 @@ function window_(title, body, t, k, tint) {
   g.fillStyle = 'rgba(20,22,26,.55)'; g.fillRect(0, 0, W, 34);
   g.fillStyle = 'rgba(255,255,255,.9)'; g.font = `700 18px ${SANS}`; g.fillText('Rhea L', 24, 23);
   g.font = `500 18px ${SANS}`; g.fillStyle = 'rgba(255,255,255,.78)'; ['File', 'Edit', 'View', 'Go', 'Window', 'Help'].reduce((x, m) => { g.fillText(m, x, 23); return x + g.measureText(m).width + 26; }, 104);
-  const now = new Date(); g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(now.toLocaleTimeString('en-GB', { weekday: 'short', hour: 'numeric', minute: '2-digit' }), W - 24, 23); g.textAlign = 'left';
-  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.strokeRect(W - 190, 11, 30, 14); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(W - 187, 14, 20, 8); g.fillRect(W - 159, 15, 3, 6);
-  for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(W - 222, 26, 5 + i * 5, -Math.PI * 0.75, -Math.PI * 0.25); g.stroke(); }
-  g.restore();
+  const m = mumbai(); g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(`Mumbai  ${m.short.split(' ')[0]} ${m.time}`, W - 24, 23); g.textAlign = 'left';
+  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.strokeRect(W - 330, 11, 30, 14); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(W - 327, 14, 20, 8); g.fillRect(W - 299, 15, 3, 6);
+  for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(W - 362, 26, 5 + i * 5, -Math.PI * 0.75, -Math.PI * 0.25); g.stroke(); }
 }
 
 const code = [
@@ -406,3 +413,112 @@ export function drawScreen(mode, t, k) {
   screenTex.needsUpdate = true;
 }
 drawLock();
+
+/* ---------- the desktop, when you take a seat: an icon per project, a terminal, the résumé ---------- */
+export const APPS = [
+  ['rag', 'Legal assistant', '§', '#2f6fed'], ['code', 'chub-guard', '{ }', '#c98f00'],
+  ['agent', 'Brand agent', '◎', '#e0428c'], ['builder', 'Agent builder', '◇', '#0a8fb0'],
+  ['logs', 'Log monitor', '!', '#c81c24'], ['term', 'Terminal', '>_', '#1e1f24'],
+  ['resume', 'Résumé.pdf', 'PDF', '#f4f2ee'], ['readme', 'README.txt', 'TXT', '#f4f2ee'],
+].map(([id, name, glyph, color]) => ({ id, name, glyph, color }));
+const ICON = 104;
+const iconAt = i => [1172 + (i & 3) * 196, 70 + (i >> 2) * 186];   // two rows across the top right, clear of the sticky notes on the corner
+const WIN = { x: 404, y: 60, w: 1240, h: 760 };   // where window_ puts a window
+
+function drawDesktop(v, m) {
+  wallpaper(0.12);
+  g.save(); g.scale(S, S);
+  // a clock on the desktop, on Mumbai time
+  g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 30; roundRect(64, 70, 440, 214, 28); g.fillStyle = 'rgba(24,26,32,.62)'; g.fill(); g.restore();
+  g.fillStyle = 'rgba(255,255,255,.6)'; g.font = `700 22px ${SANS}`; g.fillText('MUMBAI · IST', 100, 122);
+  g.fillStyle = '#fff'; g.font = `300 92px ${SANS}`; g.fillText(m.clock, 96, 212);
+  const cw = g.measureText(m.clock).width; g.font = `600 30px ${SANS}`; g.fillText(m.h < 12 ? 'AM' : 'PM', 110 + cw, 212);
+  g.fillStyle = 'rgba(255,255,255,.72)'; g.font = `500 24px ${SANS}`; g.fillText(m.date + (m.monsoon ? ' · monsoon' : ''), 100, 254);
+  APPS.forEach((a, i) => {
+    const [x, y] = iconAt(i), on = v.hover === a.id;
+    if (on) { roundRect(x - 30, y - 14, ICON + 60, ICON + 72, 18); g.fillStyle = 'rgba(255,255,255,.22)'; g.fill(); }
+    g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 18; g.shadowOffsetY = 6;
+    roundRect(x, y, ICON, ICON, 24); g.fillStyle = a.color; g.fill(); g.restore();
+    if (a.color === '#f4f2ee') {   // a document: a folded corner and a few lines of text
+      g.fillStyle = '#d8d4cb'; g.beginPath(); g.moveTo(x + ICON - 30, y); g.lineTo(x + ICON, y + 30); g.lineTo(x + ICON - 30, y + 30); g.fill();
+      g.fillStyle = '#c4c0b6'; for (let r = 0; r < 3; r++) g.fillRect(x + 20, y + 62 + r * 11, ICON - 40 - r * 12, 5);
+      g.fillStyle = a.id === 'resume' ? '#d0191f' : '#55585f'; g.font = `800 24px ${SANS}`; g.textAlign = 'center'; g.fillText(a.glyph, x + ICON / 2, y + 48);
+    } else { g.fillStyle = '#fff'; g.font = `700 ${a.glyph.length > 1 ? 36 : 46}px ${a.id === 'term' || a.id === 'code' ? MONO : SANS}`; g.textAlign = 'center'; g.fillText(a.glyph, x + ICON / 2, y + ICON / 2 + 15); }
+    g.font = `600 22px ${SANS}`; g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 6;
+    g.fillText(a.name, x + ICON / 2, y + ICON + 36); g.shadowBlur = 0; g.textAlign = 'left';
+  });
+  chrome();
+  g.restore();
+}
+
+/* the terminal: what you type in the page's own text box, echoed here */
+function termBody(t, k, term) {
+  g.fillStyle = '#0d0f12'; g.fillRect(0, 0, 1024, 590);
+  g.font = `500 19px ${MONO}`;
+  const rows = [...term.lines, { cmd: term.input, live: true }].slice(-20);
+  rows.forEach((l, i) => {
+    const y = 36 + i * 27;
+    if ('cmd' in l) {
+      g.fillStyle = '#7fe0a0'; g.fillText('rhea@desk', 20, y); let x = 20 + g.measureText('rhea@desk ').width;
+      g.fillStyle = '#6bdfff'; g.fillText('~ %', x, y); x += g.measureText('~ % ').width;
+      g.fillStyle = '#f1efea'; g.fillText(l.cmd, x, y); x += g.measureText(l.cmd).width;
+      if (l.live && Math.floor(t * 2) % 2 === 0) g.fillRect(x + 2, y - 17, 11, 21);
+    } else { g.fillStyle = l.c || '#c9ccd3'; g.fillText(l.text, 20, y); }
+  });
+}
+
+/* the résumé, as a page in a PDF viewer (the real PDF is the download beside it) */
+function resumeBody() {
+  const R = window.PORTFOLIO && window.PORTFOLIO.RESUME;
+  g.fillStyle = '#3a3c42'; g.fillRect(0, 0, 1024, 590);
+  g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 20; g.fillStyle = '#fff'; g.fillRect(232, 18, 560, 760); g.restore();
+  if (!R) return;
+  let y = 64; const x = 264, line = (txt, font, c, dy) => { g.font = font; g.fillStyle = c; g.fillText(txt, x, y); y += dy; };
+  line(R.name, `800 30px ${SANS}`, '#18171b', 24);
+  line(`${R.role} · ${R.location} · ${R.contact.email}`, `500 12px ${SANS}`, '#625d55', 26);
+  g.fillStyle = '#d0191f'; g.fillRect(x, y - 14, 496, 2);
+  line('EXPERIENCE', `800 12px ${SANS}`, '#d0191f', 20);
+  for (const e of R.experience) {
+    line(`${e.org} — ${e.role}`, `700 13px ${SANS}`, '#18171b', 17);
+    for (const p of (e.points || []).slice(0, 2)) line('· ' + (p.length > 86 ? p.slice(0, 84) + '…' : p), `400 10.5px ${SANS}`, '#3d3a35', 15);
+    y += 6;
+  }
+  line('EDUCATION', `800 12px ${SANS}`, '#d0191f', 20);
+  for (const e of [R.education.college, R.education.junior, R.education.school]) line(`${e.name} — ${e.course} · ${e.score.split(' — ')[0]}`, `500 11.5px ${SANS}`, '#18171b', 17);
+  y += 6; line('SKILLS', `800 12px ${SANS}`, '#d0191f', 20);
+  for (const [k2, v] of Object.entries(R.skills).slice(0, 4)) line(`${k2}: ${v.length > 80 ? v.slice(0, 78) + '…' : v}`, `400 10.5px ${SANS}`, '#3d3a35', 15);
+}
+
+function readmeBody() {
+  const R = window.PORTFOLIO && window.PORTFOLIO.RESUME;
+  g.fillStyle = '#fbfaf7'; g.fillRect(0, 0, 1024, 590);
+  const lines = ['# README', '', "Hi, I'm Rhea.", 'AI Engineer at Tata Consultancy Services, in Mumbai.', '',
+    ...(R ? wrap(R.tagline, 64) : []), '', 'Most things on this desk open up.', 'Try the duck. Esc steps back.'];
+  g.font = `500 21px ${MONO}`;
+  lines.forEach((l, i) => { g.fillStyle = l.startsWith('#') ? '#d0191f' : '#2a2c31'; g.fillText(l, 40, 52 + i * 34); });
+}
+const wrap = (s, n) => s.split(' ').reduce((a, w) => { const l = a[a.length - 1]; if (l && (l + ' ' + w).length <= n) a[a.length - 1] = l + ' ' + w; else a.push(w); return a; }, []);
+
+/** The desktop, or one app open on it. view: { app, t, k, hover, term }. */
+export function drawDesk(view) {
+  const m = mumbai(), app = view.app;
+  const tick = 'desk|' + (app || '') + '|' + (app ? Math.floor(view.t * (RATE[app] || 2)) + '|' + Math.round(view.k * 80) : view.hover || '') + '|' + (view.term ? view.term.ver : '') + '|' + m.time;
+  if (tick === last) return;
+  last = tick;
+  if (!app) drawDesktop(view, m);
+  else if (WINDOWS[app]) window_(WINDOWS[app][0], WINDOWS[app][1], view.t, view.k, null);
+  else if (app === 'term') window_('rhea — zsh', t => termBody(t, 0, view.term), view.t, view.k, null);
+  else if (app === 'resume') window_('Résumé.pdf', resumeBody, view.t, view.k, null);
+  else window_('README.txt', readmeBody, view.t, view.k, null);
+  screenTex.needsUpdate = true;
+}
+/** What's at a point on the screen (u, v from the 3D screen's surface): an app's icon, or with an app open, its close button, the window, or outside it. */
+export function deskHit(u, v, app) {
+  const x = u * 2048, y = (1 - v) * 860;
+  if (app) {
+    if (Math.hypot(x - (WIN.x + 28), y - (WIN.y + 25)) < 24) return 'close';
+    return x > WIN.x && x < WIN.x + WIN.w && y > WIN.y && y < WIN.y + WIN.h ? 'window' : 'outside';
+  }
+  for (let i = 0; i < APPS.length; i++) { const [ix, iy] = iconAt(i); if (x > ix - 30 && x < ix + ICON + 30 && y > iy - 14 && y < iy + ICON + 58) return APPS[i].id; }
+  return null;
+}

@@ -58,6 +58,35 @@ try {
   check('drive: works with reduced motion', rm.boxes.some(b => b.startsWith('cow')), rm.boxes.join(','));
   await p.close();
 
+  /* ---------- the desk: take a seat, fly to things, step back ---------- */
+  p = await ctx.newPage(); errs = pageErrors(p);
+  await p.goto(url + '/index.html');
+  await p.waitForFunction(() => window.__desk, null, { timeout: 60000 });
+  check('desk: a way in from the hero', await p.isVisible('#hello [data-seat]'));
+  await p.keyboard.press('e');
+  await p.waitForFunction(() => window.__desk.state().ready, null, { timeout: 15000 });
+  await p.waitForTimeout(700);
+  let ds = await p.evaluate(() => window.__desk.state());
+  const seated = await p.evaluate(() => ({ cls: document.documentElement.classList.contains('exploring'), bar: getComputedStyle(document.querySelector('.bar')).visibility }));
+  check('desk: E takes a seat; the page steps aside and every object gets a labelled, scored box', seated.cls && seated.bar === 'hidden' && ds.boxes.some(b => /^raspberry_pi 0\.\d\d$/.test(b)) && ds.boxes.length >= 6, ds.boxes.join(', '));
+  const pi = ds.rects.pi;
+  if (pi) await p.mouse.click((pi[0] + pi[2]) / 2, (pi[1] + pi[3]) / 2);
+  await p.waitForTimeout(500);
+  ds = await p.evaluate(() => window.__desk.state());
+  check('desk: clicking the Raspberry Pi flies to it and opens RoadHawk', ds.focus === 'pi' && ds.panel && /Potholes/.test(ds.title), ds.title);
+  await p.evaluate(() => window.__desk.focus('monitor'));
+  check('desk: the monitor opens a desktop of apps', (await p.$$('.desk-apps button')).length === 8);
+  await p.click('.desk-apps button[data-app="term"]');
+  await p.fill('#desk-cmd', 'whoami'); await p.press('#desk-cmd', 'Enter');
+  const said = await p.textContent('#desk-term-out');
+  check('desk: the terminal answers', /rhea laloo/.test(said), said);
+  for (let i = 0; i < 3; i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(200); }
+  await p.waitForFunction(() => !window.__desk.state().active, null, { timeout: 8000 }).catch(() => {});
+  const left = await p.evaluate(() => ({ active: window.__desk.state().active, cls: document.documentElement.classList.contains('exploring'), y: scrollY }));
+  check('desk: Esc steps back, object then desk then page', !left.active && !left.cls && left.y === 0, JSON.stringify(left));
+  check('desk has no errors', errs.length === 0, errs.join('; '));
+  await p.close();
+
   // no graphics chip (software WebGL, as on search engines' page testers): the plain page, all its text, no 3D
   const plain = await browser.newContext({ viewport: { width: 960, height: 540 } });
   await plain.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());

@@ -232,6 +232,7 @@ function init() {
       add('Projects', techIcon(s.stack[0]) || ui('box'), s.title, w ? w.name : s.tag, () => jump(target('story:' + s.id)), [s.tag, ...s.stack, ...(w ? [w.name, w.org, ...w.stack] : [])].join(' '));
     });
     add('Actions', ui('panel'), 'Quick view', 'The whole portfolio on one screen', openQuick, 'summary overview recruiter');
+    if (!document.documentElement.classList.contains('no-3d')) add('Actions', ui('box'), 'Take a seat at my desk', 'Click around my room · E', () => window.__desk ? window.__desk.enter() : toast('The desk is still loading'), 'explore room desk 3d objects');
     add('Actions', ui('play'), 'Try chub-guard', 'Check your code for deprecated APIs', openPlayground, 'playground demo linter');
     add('Actions', ui('out'), 'Read the chub-guard case study', 'How it works, what broke, the fix', () => { location.href = 'chub-guard.html'; }, 'case study writeup benchmark precision');
     add('Actions', ui('sun'), 'Light or dark mode', 'Switch the colours', () => setTheme(isLight() ? 'dark' : 'light'), 'theme appearance colours colors night day');

@@ -268,6 +268,7 @@
   }
 </style>
 <link rel="stylesheet" href="src/landing/features.css?v=3">
+<link rel="stylesheet" href="src/landing/desk.css?v=1">
 </head>
 <body>
 <script>document.documentElement.classList.add('js');</script>
@@ -316,7 +317,7 @@
             <div class="stat"><b>9.95 CGPA</b><span>1st rank in college · B.Tech IT, KJSIT</span></div>
             <div class="stat"><b>150+</b><span>students mentored across India · IndiaAI Impact Summit</span></div>
           </div>
-          <a class="skipdrive" href="#experience">Skip the drive, straight to experience ↓</a>
+          <a class="skipdrive" href="#experience">Skip the drive, straight to experience ↓</a><button type="button" class="seat-link" data-seat>Or take a seat at my desk</button>
         </div>
       </header>
       <div class="beat bridge" id="work" style="--y:115"><div class="wrap"><div class="card">
@@ -389,7 +390,7 @@
   </footer>
 </main>
 
-<script src="src/shared/portfolio-data.js?v=19"></script>
+<script src="src/shared/portfolio-data.js?v=20"></script>
 <script src="src/shared/tech-icons.js?v=3"></script>
 <script>
 (function () {
@@ -467,7 +468,7 @@
   } else document.querySelectorAll('.rv').forEach(function (el) { el.classList.add('in'); });
 })();
 </script>
-<script type="module" src="src/landing/features.js?v=6"></script>
+<script type="module" src="src/landing/features.js?v=7"></script>
 <script type="module">
   // The drive needs a graphics chip. With software-only WebGL (search engines' page testers, some remote desktops)
   // it would keep the page busy at a few frames a second, so those get the plain page instead.
@@ -476,7 +477,7 @@
   if (/^webkit webgl$/i.test(gpu)) { const i = gl.getExtension('WEBGL_debug_renderer_info'); if (i) gpu = String(gl.getParameter(i.UNMASKED_RENDERER_WEBGL)); }
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
   const off = /[?&]3d=off\b/.test(location.search);
-  if (gl && !off && (window.__force3d || !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu))) import('./src/story/main.js?v=71');
+  if (gl && !off && (window.__force3d || !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu))) import('./src/story/main.js?v=72');
   else document.documentElement.classList.add('no-3d');
 </script>
 </body>

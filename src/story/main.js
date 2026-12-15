@@ -10,11 +10,13 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildCar } from '../vehicle/car-model.js';
 import { CAR_SPEC } from '../vehicle/sim.js';
-import { INK, LINES, NIGHT, PAPER, ink, outline, freeze, mergeByMaterial, facadeMat, buildStreet, buildPotholes, buildCows, buildCrossing, buildWalkers, buildSky } from './world.js?v=71';
-import { buildRoom } from './room.js?v=71';
-import { buildMarineDrive, along, LENGTH } from './marine.js?v=71';
-import { screenTex, drawScreen, setWallpaper } from './screen.js?v=71';
-import { loadKit, streetProps, marineProps } from './props.js?v=71';
+import { INK, LINES, NIGHT, PAPER, ink, outline, freeze, mergeByMaterial, facadeMat, buildStreet, buildPotholes, buildCows, buildCrossing, buildWalkers, buildSky } from './world.js?v=72';
+import { buildRoom } from './room.js?v=72';
+import { buildMarineDrive, along, LENGTH } from './marine.js?v=72';
+import { screenTex, drawScreen, setWallpaper } from './screen.js?v=72';
+import { loadKit, streetProps, marineProps } from './props.js?v=72';
+import { createExplore } from './explore.js?v=72';
+import { mumbai } from './mumbai.js?v=72';
 
 const $ = id => document.getElementById(id);
 const track = $('story'), canvas = $('scene'), detLayer = $('det'), stage = canvas.parentElement, veil = $('veil');
@@ -110,15 +112,13 @@ const marine = buildMarineDrive(scene, facadeMat);
 /* ---------- light or dark ---------- */
 // light mode (the page's switch): the opening is ink on paper, the way home stays at golden hour (the room's window
 // shows the sunset too), and morning comes once the car is out on Marine Drive
-let light = false;
+let light = false, skyAt = -9, skyNow = '';   // skyNow: which view the room's window is showing
 const seaNight = new THREE.Color(0x0a1826), seaDay = new THREE.Color(0x3c7d98);
 function applyTheme() {
   light = document.documentElement.dataset.theme === 'light';
   PAPER.value.set(...(light ? [0.965, 0.953, 0.925] : [0.012, 0.014, 0.018]));   // the page's --stage colour
   LINES.color.set(light ? 0x2b2824 : 0xffffff);
-  const view = room.windowView;
-  if (view) view.material.map = light ? view.userData.sunset : view.userData.night;
-  room.lights.moon.color.set(light ? 0xffa56e : 0x7f9cff);   // the light through the window: sunset or moonlight
+  skyNow = ''; skyAt = -9;   // the window and the light through it (sunset or moonlight) follow on the next frame
 }
 applyTheme();
 addEventListener('themechange', () => { applyTheme(); onScroll(); });
@@ -270,6 +270,7 @@ function setVar(k, v) { if (stageVars[k] !== v) { stageVars[k] = v; stage.style.
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); time += dt; adapt(dt);
   tNow = reduced ? tTarget : tNow + (tTarget - tNow) * (1 - Math.exp(-dt * 7));
+  if (desk.holding) tNow = desk.T;   // while you sit at the desk, the drive waits there
   const T = tNow, p = Math.min(1, T), a = Math.max(0, T - 1);
 
   // style: line art → colour
@@ -342,9 +343,16 @@ function frame() {
   }
   // the ultrawide: lock screen as we come in, then one window per beat: the legal assistant answering from its
   // documents, the editor where chub-guard flags a call, the agent driving a browser, and the logs during the attack
-  if (p > 0.66 && T < 1.12) {
+  if (p > 0.66 && T < 1.12 && !desk.screen(time)) {
     const [mode, from, len] = p > 0.936 ? ['logs', 0.936, 0.06] : p > 0.89 ? ['builder', 0.89, 0.044] : p > 0.846 ? ['agent', 0.846, 0.042] : p > 0.804 ? ['code', 0.804, 0.04] : p > 0.764 ? ['rag', 0.768, 0.034] : ['lock', 0, 1];
     drawScreen(mode, time, clamp((p - from) / len));
+  }
+  // once a second: the phone's clock, and the window's sky (seated, it's Mumbai's real sky; on the drive, the story's evening)
+  if (time - skyAt > 1) {
+    skyAt = time;
+    if (roomInView) room.phone.update();
+    const want = desk.active ? mumbai().sky : light ? 'sunset' : 'night', view = room.windowView;
+    if (view && want !== skyNow) { skyNow = want; view.material.map = view.userData[want]; room.lights.moon.color.set({ night: 0x7f9cff, sunset: 0xffa56e, day: 0xfff1dc }[want]); }
   }
   // only draw what this part of the page can see
   marine.visible = T > 0.6;
@@ -355,7 +363,10 @@ function frame() {
   for (const c of herd) c.obj.visible = T > 0.25 && T < 0.6;
   room.group.visible = roomInView;
   placeCamera(T);
+  desk.camera(dt);   // seated: the desk's own camera (or the blend back into the drive's)
   updateBoxes(p, canvas.clientWidth, canvas.clientHeight);
+  desk.boxes(canvas.clientWidth, canvas.clientHeight);
+  desk.seatable(T);
   renderer.render(scene, camera);
 }
 
@@ -393,6 +404,8 @@ addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', () => { resize(); onScroll(); });
 new ResizeObserver(() => { measure(); onScroll(); }).observe(document.body);
 resize(); onScroll(); tNow = tTarget;
+const desk = createExplore({ camera, canvas, detLayer, screenMesh: room.screen, getTarget: () => tTarget,
+  snap: () => { measure(); onScroll(); tNow = tTarget; }, restoreView: resize });
 // compile every material and upload every texture up front, so nothing stalls mid-scroll. Browsers that can
 // build shaders in the background do so while the page stays scrollable.
 room.packets.visible = true;
@@ -412,7 +425,7 @@ function start() {
   frame();
   raf = requestAnimationFrame(loop);
   document.documentElement.classList.add('scene-ready');
-  window.__story = hook;
+  window.__story = hook; window.__desk = desk;
   performance.mark('story:ready');
 }
 performance.mark('story:outlined');
@@ -442,4 +455,4 @@ if (rail) {
   addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true }); upd();
   railUpdate = upd;
 }
-const hook = { renderer, yOf: p => trackTop + DRIVE.y(p) / DRIVE.length * trackSpan, p: () => Math.min(1, tNow), t: () => tNow, target: () => tTarget, ink: () => INK.value, camera, scene, frame, snap: () => { measure(); onScroll(); tNow = tTarget; frame(); railUpdate(); }, boxes: () => targets.filter(t => t.on).map(t => t.el.textContent), car: () => carPos.clone() };   // for tests
+const hook = { renderer, yOf: p => trackTop + DRIVE.y(p) / DRIVE.length * trackSpan, p: () => Math.min(1, tNow), t: () => tNow, target: () => tTarget, ink: () => INK.value, camera, scene, frame, snap: () => { measure(); onScroll(); tNow = tTarget; frame(); railUpdate(); }, boxes: () => targets.filter(t => t.on).map(t => t.el.textContent), car: () => carPos.clone(), desk };   // for tests

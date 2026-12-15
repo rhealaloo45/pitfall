@@ -63,6 +63,15 @@ position to a timeline (car position, camera shots, line art → colour, dusk �
 the timeline continues past the story through the rest of the page, with a veil that darkens behind dense text
 and draws the model's detection boxes over the scene. The car is the same procedural car as Mumbai GP.
 
+**Take a seat** (`explore.js`): at the desk, or from the hero, the button or the E key parks the camera at my desk
+and the page steps aside. Pointing at an object draws a detection box with a label and a score; clicking flies the
+camera to it and opens a card (page text, from the shared data) beside the scene: the Raspberry Pi is RoadHawk,
+the duck chub-guard, the shelf the awards, the pinboard school and campus, the phone contact, the sticky notes
+what I'm doing now (`RESUME.now` in the shared data: keep it current). The ultrawide becomes a desktop with an
+icon per project, a terminal (`help`, `whoami`, `ls projects`, `cat now.txt`) and the résumé; clicks on the 3D
+screen are read from where the ray meets it. Esc steps back: object, desk, page. While seated the room keeps
+Mumbai time (`mumbai.js`): the screen, the phone and the sky through the window.
+
 Everything goes through one `INK` uniform, which blends the whole scene to black so only the white outlines
 show: that is the black-and-white opening. Text cards scroll over the pinned canvas, so the page still reads
 as a page; with reduced motion the camera cuts between shots, and without WebGL the cards stand alone.
