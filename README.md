@@ -70,7 +70,13 @@ the duck chub-guard, the shelf the awards, the pinboard school and campus, the p
 what I'm doing now (`RESUME.now` in the shared data: keep it current). The ultrawide becomes a desktop with an
 icon per project, a terminal (`help`, `whoami`, `ls projects`, `cat now.txt`) and the résumé; clicks on the 3D
 screen are read from where the ray meets it. Esc steps back: object, desk, page. While seated the room keeps
-Mumbai time (`mumbai.js`): the screen, the phone and the sky through the window.
+Mumbai time (`mumbai.js`): the screen, the phone and the sky through the window. From June to September it
+rains on that window (`rain.js`; `?rain=1` or `?mumbai=21:30` to see other seasons and hours).
+
+While the scene loads, a corner chip "trains" (`epoch n/10 · loss`), one epoch per real loading step, then says
+Ready. Sound (`sound.js`) is off until you press M (or use the command menu, or the speaker at the desk): an
+engine that follows how fast you scroll, a quiet room at the desk, keys as you type, rain in the monsoon. It's
+all synthesised with Web Audio, so there's nothing to download.
 
 Everything goes through one `INK` uniform, which blends the whole scene to black so only the white outlines
 show: that is the black-and-white opening. Text cards scroll over the pinned canvas, so the page still reads

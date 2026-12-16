@@ -66,6 +66,7 @@ function init() {
     dispatchEvent(new CustomEvent('themechange', { detail: t }));
   }
   labelTheme();
+  addEventListener('soundchange', e => toast(e.detail ? 'Sound on · M to turn it off' : 'Sound off'));
   if (themeBtn) themeBtn.addEventListener('click', () => setTheme(isLight() ? 'dark' : 'light'));
   const fromHash = () => { if (location.hash === '#quick') openQuick(); else if (location.hash === '#playground') openPlayground(); };   // links that open a dialog
   addEventListener('hashchange', fromHash); setTimeout(fromHash, 0);   // after this file has finished loading (the playground's examples are defined below)
@@ -236,6 +237,7 @@ function init() {
     add('Actions', ui('play'), 'Try chub-guard', 'Check your code for deprecated APIs', openPlayground, 'playground demo linter');
     add('Actions', ui('out'), 'Read the chub-guard case study', 'How it works, what broke, the fix', () => { location.href = 'chub-guard.html'; }, 'case study writeup benchmark precision');
     add('Actions', ui('sun'), 'Light or dark mode', 'Switch the colours', () => setTheme(isLight() ? 'dark' : 'light'), 'theme appearance colours colors night day');
+    if (!document.documentElement.classList.contains('no-3d')) add('Actions', ui('play'), 'Sound on or off', 'The engine on the drive, the room at the desk · M', () => window.__sound ? window.__sound.toggle() : toast('Sound is still loading'), 'audio music mute volume');
     add('Actions', ui('download'), 'Download résumé', 'PDF', () => { const a = document.createElement('a'); a.href = C.resume; a.download = 'Rhea-Laloo-Resume.pdf'; a.click(); }, 'resume cv');
     add('Actions', ui('copy'), 'Copy email address', C.email, async () => toast((await copy(C.email)) ? 'Email address copied' : C.email), 'contact mail');
     add('Actions', ui('mail'), 'Write an email', C.email, () => { location.href = 'mailto:' + C.email; }, 'contact');

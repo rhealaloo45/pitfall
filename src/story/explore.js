@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { APPS, drawDesk, deskHit, drawScreen } from './screen.js?v=72';
 import { mumbai } from './mumbai.js?v=72';
+import { sound } from './sound.js?v=72';
 
 const R = window.PORTFOLIO && window.PORTFOLIO.RESUME;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -27,7 +28,7 @@ const SPOTS = [
   { id: 'duck', name: 'Rubber duck', label: 'rubber_duck', score: 0.98, c: [12.85, TOP + 0.04, 328.76], s: [0.09, 0.085, 0.08], dir: [-1, 0.6, 0.15] },
   { id: 'pi', name: 'Raspberry Pi', label: 'raspberry_pi', score: 0.94, c: [12.71, TOP + 0.014, 329.11], s: [0.13, 0.034, 0.13], dir: [-1, 0.95, -0.1] },
   { id: 'mug', name: '200 OK mug', label: 'coffee_mug', score: 0.92, c: [12.7, TOP + 0.05, 329.36], s: [0.1, 0.1, 0.11], dir: [-1, 0.55, -0.1] },
-  { id: 'phone', name: 'Phone', label: 'phone', score: 0.95, c: [12.79, TOP + 0.08, 329.68], s: [0.06, 0.16, 0.09], dir: [-1, 0.35, -0.25] },
+  { id: 'phone', name: 'Phone', label: 'phone', score: 0.95, c: [12.79, TOP + 0.08, 329.68], s: [0.06, 0.16, 0.09], dir: [-0.45, 0.55, -0.7] },   // from the left: the bottle is in front of it
   { id: 'notebook', name: 'Notebook', label: 'notebook', score: 0.91, c: [12.62, TOP + 0.018, 328.52], s: [0.24, 0.036, 0.36], dir: [-1, 1.1, 0.15] },
   { id: 'pinboard', name: 'Pinboard', label: 'pinboard', score: 0.93, c: [12.42, 11.82, 327.26], s: [1.26, 0.56, 0.04], dir: [-0.12, 0, 1], margin: 1.1 },
   { id: 'shelf', name: 'Trophy shelf', label: 'trophy_shelf', score: 0.96, c: [12.62, 11.72, 330.62], s: [0.86, 0.56, 0.2], dir: [-0.12, 0, -1], margin: 1.12 },
@@ -159,13 +160,16 @@ export function createExplore({ camera, canvas, detLayer, screenMesh, getTarget,
       <button type="button" class="desk-back">← <span>Back</span></button>
       <span class="desk-where" aria-live="polite">My desk</span>
       <span class="desk-clock" title="Mumbai time"></span>
+      <button type="button" class="desk-snd" aria-pressed="false" aria-label="Sound" title="Sound (M)"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path class="on" d="M16 9a5 5 0 0 1 0 6"/><path class="on" d="M19.4 18.4a9 9 0 0 0 0-12.8"/><path class="off" d="m22 9-6 6"/><path class="off" d="m16 9 6 6"/></svg></button>
       <button type="button" class="desk-q" aria-expanded="false" aria-controls="desk-help" aria-label="How this works">?</button>
     </div>
-    <div class="desk-help" id="desk-help" role="note">${touch ? '<span><b>Drag</b> to look around</span><span><b>Tap</b> anything to fly to it</span>' : '<span><b>Move</b> to look around</span><span><b>Click</b> anything to fly to it</span>'}<span><b>Esc</b> or <b>Back</b> steps back: object, desk, page</span></div>
+    <div class="desk-help" id="desk-help" role="note">${touch ? '<span><b>Drag</b> to look around</span><span><b>Tap</b> anything to fly to it</span>' : '<span><b>Move</b> to look around</span><span><b>Click</b> anything to fly to it</span>'}<span><b>Esc</b> or <b>Back</b> steps back: object, desk, page</span>${touch ? '' : '<span><b>M</b> sound on or off</span>'}</div>
     <nav class="desk-objs" aria-label="Things on the desk"><ul>${SPOTS.map(s => `<li><button type="button" data-spot="${s.id}">${esc(s.name)}</button></li>`).join('')}</ul></nav>`;
   document.body.append(ui);
   const panel = ui.querySelector('.desk-panel'), body = ui.querySelector('.desk-body'), where = ui.querySelector('.desk-where'), clockEl = ui.querySelector('.desk-clock');
   const help = ui.querySelector('.desk-help'), q = ui.querySelector('.desk-q');
+  const snd = ui.querySelector('.desk-snd'), showSnd = () => snd.setAttribute('aria-pressed', String(sound.on));
+  addEventListener('soundchange', showSnd);
   const cutEl = document.createElement('div'); cutEl.className = 'desk-cut'; document.body.append(cutEl);
   const seat = document.createElement('button');
   seat.type = 'button'; seat.className = 'seat'; seat.dataset.seat = ''; seat.innerHTML = 'Take a seat at my desk <kbd>E</kbd>';
@@ -213,6 +217,7 @@ export function createExplore({ camera, canvas, detLayer, screenMesh, getTarget,
     else { holding = false; blendOut = 1; }
   }
   function back() {
+    sound.out();
     if (app) openApp(null);
     else if (mode === 'focus') toOverview();
     else exit();
@@ -222,7 +227,7 @@ export function createExplore({ camera, canvas, detLayer, screenMesh, getTarget,
   }
   function focus(id, kb) {
     const s = byId(id); if (!s) return;
-    mode = 'focus'; focusId = id; hover = null; showHelp(false);
+    mode = 'focus'; focusId = id; hover = null; showHelp(false); sound.in();
     if (id === 'monitor') unlocked = true;
     body.innerHTML = id === 'monitor' && app ? appCard(app) : CARDS[id]();
     panel.classList.add('on'); body.scrollTop = 0; where.textContent = s.name;
@@ -241,7 +246,7 @@ export function createExplore({ camera, canvas, detLayer, screenMesh, getTarget,
     const f = body.querySelector('.desk-term');
     if (!f) return;
     const i = f.querySelector('input'), o = body.querySelector('#desk-term-out');
-    i.addEventListener('input', () => { term.input = i.value; term.ver++; });
+    i.addEventListener('input', () => { term.input = i.value; term.ver++; sound.key(); });
     f.addEventListener('submit', e => {
       e.preventDefault(); const n = term.lines.length;
       run(i.value, openApp); i.value = ''; term.input = ''; term.ver++;
@@ -254,6 +259,7 @@ export function createExplore({ camera, canvas, detLayer, screenMesh, getTarget,
     const t = e.target.closest('button'); if (!t) return;
     const kb = e.detail === 0;
     if (t.matches('.desk-back, .desk-x')) back();
+    else if (t.matches('.desk-snd')) sound.toggle();
     else if (t.matches('.desk-q')) showHelp(!help.classList.contains('on'));
     else if (t.dataset.spot) focus(t.dataset.spot, kb);
     else if (t.dataset.app) openApp(t.dataset.app);

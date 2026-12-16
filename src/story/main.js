@@ -17,6 +17,10 @@ import { screenTex, drawScreen, setWallpaper } from './screen.js?v=72';
 import { loadKit, streetProps, marineProps } from './props.js?v=72';
 import { createExplore } from './explore.js?v=72';
 import { mumbai } from './mumbai.js?v=72';
+import { buildRain } from './rain.js?v=72';
+import { sound } from './sound.js?v=72';
+const loaded = n => window.__load && window.__load(n);   // the "training" loader in the corner: epoch n of 10
+loaded(3);
 
 const $ = id => document.getElementById(id);
 const track = $('story'), canvas = $('scene'), detLayer = $('det'), stage = canvas.parentElement, veil = $('veil');
@@ -89,7 +93,7 @@ function bakeFlat(root) {
 // the ready-made props (cars, street furniture, boats) come in one small file; the drive still builds without them
 performance.mark('story:kit-start');
 const kit = await loadKit('assets/models/street-kit.glb').catch(e => { console.warn('props unavailable', e); return null; });
-performance.mark('story:kit');
+performance.mark('story:kit'); loaded(4);
 const street = buildStreet(scene);
 const streetLife = kit ? streetProps(street, kit) : null;
 const holes = buildPotholes(scene);
@@ -97,7 +101,7 @@ const herd = buildCows(scene);
 const crossing = buildCrossing(scene);
 const walkers = small ? null : buildWalkers(scene);   // people on the pavements; phones skip them (the cards cover the street there)
 const STILL = 'assets/stills/mumbai-gp-car.webp';
-performance.mark('story:street');
+performance.mark('story:street'); loaded(5);
 const room = buildRoom(scene, { screenTex, stillUrl: STILL });
 standardize(room.group);
 // the room's lights live outside the room group and are dimmed to 0 instead of hidden: hiding a light changes
@@ -105,8 +109,9 @@ standardize(room.group);
 room.group.updateMatrixWorld(true);
 for (const l of [...Object.values(room.lights), room.lights.lampLight.target]) scene.attach(l);
 mergeByMaterial(room.group);   // the room's static furniture (and the model car) as a few meshes
+const rain = mumbai().monsoon ? buildRain(room) : null;   // June to September: rain on the window
 setWallpaper(STILL);
-performance.mark('story:room');
+performance.mark('story:room'); loaded(6);
 const marine = buildMarineDrive(scene, facadeMat);
 
 /* ---------- light or dark ---------- */
@@ -133,7 +138,7 @@ car.body.add(headlight, headlight.target);
 // a warm streetlight that rides with the car on Marine Drive, so it reads at night
 const carLight = new THREE.PointLight(0xffc98f, 0, 16, 1.6); carLight.position.set(-3, 5, 2); car.root.add(carLight);
 scene.add(car.root, car.contactShadow);
-performance.mark('story:built');
+performance.mark('story:built'); loaded(7);
 bakeFlat(scene);
 performance.mark('story:flat');
 // line art only covers the opening (it has faded by the first project), so only what can be seen from the start
@@ -269,6 +274,7 @@ const stageVars = { alert: '', cozy: '' };
 function setVar(k, v) { if (stageVars[k] !== v) { stageVars[k] = v; stage.style.setProperty('--' + k, v); } }
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); time += dt; adapt(dt);
+  const tWas = tNow;
   tNow = reduced ? tTarget : tNow + (tTarget - tNow) * (1 - Math.exp(-dt * 7));
   if (desk.holding) tNow = desk.T;   // while you sit at the desk, the drive waits there
   const T = tNow, p = Math.min(1, T), a = Math.max(0, T - 1);
@@ -347,6 +353,8 @@ function frame() {
     const [mode, from, len] = p > 0.936 ? ['logs', 0.936, 0.06] : p > 0.89 ? ['builder', 0.89, 0.044] : p > 0.846 ? ['agent', 0.846, 0.042] : p > 0.804 ? ['code', 0.804, 0.04] : p > 0.764 ? ['rag', 0.768, 0.034] : ['lock', 0, 1];
     drawScreen(mode, time, clamp((p - from) / len));
   }
+  if (rain) rain.update(time, roomInView);
+  sound.update({ speed: desk.holding ? 0 : Math.abs(tNow - tWas) / Math.max(dt, 1e-3), street: T < 0.7 || T > 1.12, room: inRoom || desk.active, rain: !!rain && (inRoom || desk.active) });
   // once a second: the phone's clock, and the window's sky (seated, it's Mumbai's real sky; on the drive, the story's evening)
   if (time - skyAt > 1) {
     skyAt = time;
@@ -426,11 +434,11 @@ function start() {
   raf = requestAnimationFrame(loop);
   document.documentElement.classList.add('scene-ready');
   window.__story = hook; window.__desk = desk;
-  performance.mark('story:ready');
+  performance.mark('story:ready'); loaded(10);
 }
-performance.mark('story:outlined');
+performance.mark('story:outlined'); loaded(8);
 renderer.compile(scene, camera);   // queues every shader build
-performance.mark('story:compile-queued');
+performance.mark('story:compile-queued'); loaded(9);
 // wait for them, asking about each shader (not each material) a few times a second; three's compileAsync asks
 // about every material every 10 ms, and each question is a round trip to the GPU process
 const parallel = !!renderer.extensions.get('KHR_parallel_shader_compile'), giveUp = performance.now() + 8000;

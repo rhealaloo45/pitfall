@@ -64,16 +64,16 @@ try {
   await p.waitForFunction(() => window.__desk, null, { timeout: 60000 });
   check('desk: a way in from the hero', await p.isVisible('#hello [data-seat]'));
   await p.keyboard.press('e');
-  await p.waitForFunction(() => window.__desk.state().ready, null, { timeout: 15000 });
-  await p.waitForTimeout(700);
+  // (in software rendering the room's first frame can take seconds: wait for the scan's boxes, not a fixed time)
+  await p.waitForFunction(() => window.__desk.state().ready && window.__desk.state().boxes.length >= 6, null, { timeout: 40000 }).catch(() => {});
   let ds = await p.evaluate(() => window.__desk.state());
-  const seated = await p.evaluate(() => ({ cls: document.documentElement.classList.contains('exploring'), bar: getComputedStyle(document.querySelector('.bar')).visibility }));
-  check('desk: E takes a seat; the page steps aside and every object gets a labelled, scored box', seated.cls && seated.bar === 'hidden' && ds.boxes.some(b => /^raspberry_pi 0\.\d\d$/.test(b)) && ds.boxes.length >= 6, ds.boxes.join(', '));
   const pi = ds.rects.pi;
+  const seated = await p.evaluate(r => ({ cls: document.documentElement.classList.contains('exploring'), bar: getComputedStyle(document.querySelector('.bar')).pointerEvents, top: r ? document.elementFromPoint((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)?.id : null }), pi);
+  check('desk: E takes a seat; the page steps aside and every object gets a labelled, scored box', seated.cls && seated.bar === 'none' && seated.top === 'scene' && ds.boxes.some(b => /^raspberry_pi 0\.\d\d$/.test(b)) && ds.boxes.length >= 6, JSON.stringify(seated) + ' ' + ds.boxes.join(', '));
   if (pi) await p.mouse.click((pi[0] + pi[2]) / 2, (pi[1] + pi[3]) / 2);
   await p.waitForTimeout(500);
   ds = await p.evaluate(() => window.__desk.state());
-  check('desk: clicking the Raspberry Pi flies to it and opens RoadHawk', ds.focus === 'pi' && ds.panel && /Potholes/.test(ds.title), ds.title);
+  check('desk: clicking the Raspberry Pi flies to it and opens RoadHawk', ds.focus === 'pi' && ds.panel && /Potholes/.test(ds.title), ds.title + ' ' + JSON.stringify(pi) + ' ' + ds.mode);
   await p.evaluate(() => window.__desk.focus('monitor'));
   check('desk: the monitor opens a desktop of apps', (await p.$$('.desk-apps button')).length === 8);
   await p.click('.desk-apps button[data-app="term"]');
