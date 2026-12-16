@@ -83,6 +83,10 @@ badge on a lanyard (name, role, since when; no number, no logo), the degree is a
 on it, the contact card turns over to the ways to reach me, and the case study opens with chub-guard as a boxed
 piece of software (`src/landing/paper.css`; the box lives in `chub-guard.html`).
 
+**Kind words** sits before Contact and stays off the page until `RESUME.kindWords` in the shared data has a
+quote in it: `{ quote, name, role, url }`, real quotes from people happy to be named (LinkedIn recommendations
+are the easy source).
+
 Everything goes through one `INK` uniform, which blends the whole scene to black so only the white outlines
 show: that is the black-and-white opening. Text cards scroll over the pinned canvas, so the page still reads
 as a page; with reduced motion the camera cuts between shots, and without WebGL the cards stand alone.

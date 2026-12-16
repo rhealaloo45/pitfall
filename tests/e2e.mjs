@@ -22,6 +22,8 @@ try {
     const turned = card.classList.contains('flipped') && document.activeElement.textContent === 'Turn back'; card.querySelector('.back .flip').click();
     return { badge: (document.querySelector('#role-tcs .idcard') || {}).textContent || '', badges: document.querySelectorAll('.idcard').length, stamp: (document.querySelector('#route .stop.paper .stamp') || {}).textContent || '', links: card.querySelectorAll('.back a').length, turned, back: !card.classList.contains('flipped') };
   });
+  const kind = await p.evaluate(() => ({ want: (window.PORTFOLIO.RESUME.kindWords || []).length, hidden: document.getElementById('kind').hidden, shown: document.querySelectorAll('#kind-list figure').length }));
+  check('landing: kind words show only when there are real ones in the data', kind.hidden === (kind.want === 0) && kind.shown === kind.want, JSON.stringify(kind));
   check('landing: paper things — an ID badge on the current role only, the degree stamped, a visiting card that turns over', /Rhea Laloo/.test(paper.badge) && /AI Engineer/.test(paper.badge) && /Since December 2025/.test(paper.badge) && paper.badges === 1 && /9\.95/.test(paper.stamp) && paper.links === 3 && paper.turned && paper.back, JSON.stringify(paper));
   // the drive: a scroll-driven 3D scene; line art at the top, then each project's "noticing" drawn as boxes
   const at = (page, p) => page.evaluate(async p => {

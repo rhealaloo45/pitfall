@@ -210,6 +210,13 @@
   .tools dt { font-weight: 600; color: var(--ink); font-size: 15px; letter-spacing: -.01em; }
   .tools dd { display: flex; flex-wrap: wrap; gap: 7px; }
   .tools dd span { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px; background: var(--fill); border: 1px solid var(--line); font-size: 13.5px; font-weight: 600; }
+  .kind { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .kind figure { margin: 0; padding: 24px 24px 20px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; gap: 16px; }
+  .kind blockquote { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink); }
+  .kind blockquote::before { content: '\201C'; display: block; height: 28px; font: 800 48px/1 var(--font); color: var(--red); }
+  .kind figcaption { margin-top: auto; font-size: 14px; color: var(--dim); }
+  .kind figcaption b { display: block; color: var(--ink); font-size: 15px; }
+  .kind figcaption a { color: var(--dim); }
   .contact { padding: 56px 48px; border-radius: 20px; background: radial-gradient(700px 300px at 100% 0%, rgba(216,31,38,.22), transparent 70%), var(--panel); border: 1px solid var(--line); display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: center; }
   .contact h2 { font-size: clamp(32px, 4.4vw, 52px); }
   .contact p { margin-top: 14px; color: var(--body); font-size: 17px; }
@@ -372,6 +379,11 @@
     </div>
   </section>
 
+  <section class="ch wrap" id="kind" data-veil="0.82" aria-labelledby="h-kind" hidden>
+    <div class="head rv"><div class="k">Kind words</div><h2 id="h-kind">From people I've worked with</h2></div>
+    <div class="kind rv" id="kind-list"></div>
+  </section>
+
   <div class="ch wrap" data-veil="0.6">
     <section class="contact rv" id="contact" aria-labelledby="h-contact">
       <div>
@@ -411,7 +423,7 @@
   </footer>
 </main>
 
-<script src="src/shared/portfolio-data.js?v=20"></script>
+<script src="src/shared/portfolio-data.js?v=21"></script>
 <script src="src/shared/tech-icons.js?v=3"></script>
 <script>
 (function () {
@@ -508,6 +520,16 @@
   $('tools').innerHTML = Object.keys(R.skills).map(function (k) {
     return '<div><dt>' + esc(k) + '</dt><dd>' + R.skills[k].split(', ').map(function (s) { return '<span>' + icon(s) + esc(s) + '</span>'; }).join('') + '</dd></div>';
   }).join('');
+
+  // kind words: only when there are real ones in the data
+  var kw = R.kindWords || [];
+  if (kw.length) {
+    $('kind-list').innerHTML = kw.map(function (k) {
+      return '<figure><blockquote>' + esc(k.quote) + '</blockquote><figcaption><b>' + esc(k.name) + '</b>' + esc(k.role || '') +
+        (k.url ? ' · <a href="' + esc(k.url) + '" target="_blank" rel="noopener">On LinkedIn</a>' : '') + '</figcaption></figure>';
+    }).join('');
+    $('kind').hidden = false;
+  }
 
   // the visiting card turns over on its button
   document.querySelectorAll('.vcard .flip').forEach(function (b) {
