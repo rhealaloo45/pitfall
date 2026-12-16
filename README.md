@@ -78,6 +78,11 @@ Ready. Sound (`sound.js`) is off until you press M (or use the command menu, or 
 engine that follows how fast you scroll, a quiet room at the desk, keys as you type, rain in the monsoon. It's
 all synthesised with Web Audio, so there's nothing to download.
 
+A few things on the page are drawn as the object they are, over the real text: my current role wears an ID
+badge on a lanyard (name, role, since when; no number, no logo), the degree is a marksheet with the rank stamped
+on it, the contact card turns over to the ways to reach me, and the case study opens with chub-guard as a boxed
+piece of software (`src/landing/paper.css`; the box lives in `chub-guard.html`).
+
 Everything goes through one `INK` uniform, which blends the whole scene to black so only the white outlines
 show: that is the black-and-white opening. Text cards scroll over the pinned canvas, so the page still reads
 as a page; with reduced motion the camera cuts between shots, and without WebGL the cards stand alone.

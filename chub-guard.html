@@ -77,6 +77,27 @@
   .note { margin-top: 16px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-size: 15.5px; color: var(--dim); }
   footer { margin-top: 64px; padding: 26px 0 60px; border-top: 1px solid var(--line); font-size: 14.5px; color: var(--mute); display: flex; flex-wrap: wrap; gap: 8px 22px; }
   footer a { color: var(--dim); }
+  /* the package: chub-guard as a boxed piece of software, turning a little under the pointer (decoration; the facts are below) */
+  .hd { display: grid; grid-template-columns: 1fr 170px; gap: 36px; align-items: center; }
+  .pkg { perspective: 900px; justify-self: end; }
+  .box { position: relative; width: 136px; height: 184px; transform-style: preserve-3d; transform: rotateY(-28deg) rotateX(-10deg); transition: transform .8s cubic-bezier(.3,1.3,.5,1); }
+  .pkg:hover .box { transform: rotateY(-44deg) rotateX(-12deg); }
+  .box > i { position: absolute; display: block; font-style: normal; backface-visibility: hidden; }
+  .box .f { inset: 0; padding: 16px 14px; border-radius: 4px; background: linear-gradient(160deg, #1a1d24 0%, #0d0f13 60%), #111; color: #f1efea; transform: translateZ(22px);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); display: flex; flex-direction: column; overflow: hidden; }
+  .box .f::before { content: ''; position: absolute; right: -40px; top: -40px; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, rgba(216,31,38,.55), transparent 65%); }
+  .box .f s { position: relative; text-decoration: none; font: 700 9px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #39d4ff; }
+  .box .f b { position: relative; margin-top: 10px; font-size: 18px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: #fff; white-space: nowrap; }
+  .box .f b em { font-style: normal; color: #d81f26; }
+  .box .f u { position: relative; margin-top: 8px; text-decoration: none; font-size: 10.5px; line-height: 1.35; color: #c8c4bc; }
+  .box .f q { position: relative; margin-top: auto; quotes: none; display: flex; gap: 4px; flex-wrap: wrap; }
+  .box .f q span { font: 600 8.5px/1 var(--mono); padding: 4px 5px; border-radius: 3px; background: rgba(255,255,255,.1); color: #f1efea; }
+  .box .sd { top: 0; left: 46px; width: 44px; height: 184px; border-radius: 3px; background: linear-gradient(90deg, #d81f26, #a8161c); transform: rotateY(90deg) translateZ(68px);
+    writing-mode: vertical-rl; display: grid; place-items: center; font: 800 13px/1 var(--font); letter-spacing: .08em; color: #fff; }
+  .box .tp { left: 0; top: 70px; width: 136px; height: 44px; background: #2a2e37; transform: rotateX(90deg) translateZ(92px); }
+  .box .sh { left: 6px; right: 6px; bottom: -26px; height: 20px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.45), transparent); transform: rotateX(90deg) translateZ(-10px); filter: blur(4px); }
+  @media (prefers-reduced-motion: reduce) { .box { transition: none; } .pkg:hover .box { transform: rotateY(-28deg) rotateX(-10deg); } }
+  @media (max-width: 720px) { .hd { grid-template-columns: 1fr; } .pkg { display: none; } }
   @media (max-width: 640px) { body { font-size: 16px; } .facts { grid-template-columns: 1fr 1fr; } .score { grid-template-columns: 1fr; } .lead { font-size: 18px; } }
 </style>
 </head>
@@ -85,9 +106,16 @@
   <nav><a class="brand" href="index.html">Rhea Laloo<span>.</span></a><a href="index.html#experience">← Back to the portfolio</a></nav>
 
   <header>
+    <div class="hd"><div>
     <div class="k">Case study · LLM tooling</div>
     <h1>chub-guard: catching outdated AI code before it ships</h1>
     <p class="lead">AI SDKs change faster than linters, and faster than the coding assistants that write against them. chub-guard is a linter whose rules aren't written by hand: it reads each library's current documentation and flags the calls that documentation says are gone.</p>
+    </div>
+    <div class="pkg" aria-hidden="true"><div class="box">
+      <i class="f"><s>AI linter</s><b>chub<em>-</em>guard</b><u>Flags the AI SDK calls the docs say are gone.</u><q><span>npm</span><span>PyPI</span><span>VS Code</span></q></i>
+      <i class="sd">chub-guard</i><i class="tp"></i><i class="sh"></i>
+    </div></div>
+    </div>
     <div class="facts">
       <div><b>3 stores</b><span>published on npm, PyPI and the VS Code Marketplace</span></div>
       <div><b>3 ways in</b><span>VS Code extension, pre-commit hook, CLI</span></div>

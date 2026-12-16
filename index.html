@@ -277,6 +277,7 @@
 </style>
 <link rel="stylesheet" href="src/landing/features.css?v=3">
 <link rel="stylesheet" href="src/landing/desk.css?v=4">
+<link rel="stylesheet" href="src/landing/paper.css?v=1">
 </head>
 <body>
 <script>document.documentElement.classList.add('js');</script>
@@ -382,11 +383,23 @@
           <a class="btn ghost" href="assets/rhea-laloo-resume.pdf" download="Rhea-Laloo-Resume.pdf">Résumé PDF</a>
         </div>
       </div>
-      <dl>
-        <dt>GitHub</dt><dd><a href="https://github.com/rhealaloo45" target="_blank" rel="noopener">github.com/rhealaloo45</a></dd>
-        <dt>LinkedIn</dt><dd><a href="https://linkedin.com/in/rhealaloo" target="_blank" rel="noopener">/in/rhealaloo</a></dd>
-        <dt>Based in</dt><dd>Mumbai, India</dd>
-      </dl>
+      <div class="vcard">
+        <div class="in">
+          <div class="side front">
+            <div><b>Rhea Laloo<i>.</i></b><span class="rl">AI Engineer · Tata Consultancy Services</span></div>
+            <div class="foot"><span>Mumbai, India</span><button type="button" class="flip" aria-pressed="false">Turn over</button></div>
+          </div>
+          <div class="side back">
+            <dl>
+              <dt>Email</dt><dd><a href="mailto:rhealaloo@gmail.com">rhealaloo@gmail.com</a></dd>
+              <dt>GitHub</dt><dd><a href="https://github.com/rhealaloo45" target="_blank" rel="noopener">github.com/rhealaloo45</a></dd>
+              <dt>LinkedIn</dt><dd><a href="https://linkedin.com/in/rhealaloo" target="_blank" rel="noopener">/in/rhealaloo</a></dd>
+              <dt>Based in</dt><dd>Mumbai, India</dd>
+            </dl>
+            <button type="button" class="flip" aria-pressed="true">Turn back</button>
+          </div>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -462,9 +475,16 @@
   }).join('');
   compact.addEventListener('change', function (e) { if (!e.matches) document.querySelectorAll('#beats details.more').forEach(function (d) { d.open = true; }); });
 
+  // my current role wears its ID badge, on a lanyard: name, role and since when (no number, no logo)
+  function badge(x) {
+    var since = (String(x.when).match(/^(\w+) (\d{4})/) || []), mon = { Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April', May: 'May', Jun: 'June', Jul: 'July', Aug: 'August', Sep: 'September', Oct: 'October', Nov: 'November', Dec: 'December' };
+    var initials = R.name.split(' ').map(function (w) { return w.charAt(0); }).join('');
+    return '<div class="idcard"><span class="clip" aria-hidden="true"></span><div class="face"><span class="org">' + esc(x.org) + '</span><span class="ph" aria-hidden="true">' + esc(initials) + '</span>' +
+      '<b>' + esc(R.name) + '</b><span class="rl">' + esc(x.role) + '</span>' + (since[1] ? '<small>Since ' + esc((mon[since[1]] || since[1]) + ' ' + since[2]) + '</small>' : '') + '</div></div>';
+  }
   $('roles').innerHTML = R.experience.map(function (x, i) {
     return '<article class="role rv" id="role-' + x.id + '"><div><div class="when">' + esc(x.when) + '</div><h3>' + esc(x.org) + '</h3><div class="r">' + esc(x.role) + '</div>' +
-      (i === 0 ? '<span class="now">Current</span>' : '') + '</div><div class="body">' +
+      (i === 0 ? '<span class="now">Current</span>' + badge(x) : '') + '</div><div class="body">' +
       (x.work ? '<div class="work">' + x.work.map(function (w) { return '<div class="proj" id="work-' + w.id + '"><div class="tag">' + esc(w.tag) + '</div><h4>' + esc(w.name) + '</h4><p>' + esc(w.text) + '</p>' + stack(w.stack) + acts(w) + '</div>'; }).join('') + '</div>' : '') +
       '<ul>' + (x.short || x.points).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' + stack(x.stack) + acts(x) + '</div></article>';
   }).join('');
@@ -472,8 +492,10 @@
   var E = R.education, job = R.experience[0];
   $('route').innerHTML = [E.school, E.junior, E.college].map(function (e) {
     var s = e.score.split(' — '), main = s[0], note = s[1] || '', cg = /^CGPA /.test(main);
-    return '<li class="stop"><div class="when">' + esc(years(e.when)) + '</div><h3>' + esc(e.name) + '</h3><div class="course">' + esc(e.course) + '</div>' +
-      '<b class="score">' + esc(main.replace('CGPA ', '')) + (cg ? ' <small>CGPA</small>' : '') + '</b>' + (note ? '<div class="note">' + esc(note.charAt(0).toUpperCase() + note.slice(1)) + '</div>' : '') + '</li>';
+    var rank = cg && /1st rank/.test(note);   // the degree, on its marksheet, with the rank stamped on it
+    return '<li class="stop' + (cg ? ' paper' : '') + '"><div class="when">' + esc(years(e.when)) + '</div><h3>' + esc(e.name) + '</h3><div class="course">' + esc(e.course) + '</div>' +
+      '<b class="score">' + esc(main.replace('CGPA ', '')) + (cg ? ' <small>CGPA</small>' : '') + '</b>' + (note ? '<div class="note">' + esc(note.charAt(0).toUpperCase() + note.slice(1)) + '</div>' : '') +
+      (rank ? '<span class="stamp" aria-hidden="true"><span>1st rank<b>' + esc(main.replace('CGPA ', '')) + '</b>KJSIT</span></span>' : '') + '</li>';
   }).join('') + '<li class="stop now"><div class="when">' + esc(years(job.when)) + '</div><h3>' + esc(job.org) + '</h3><div class="course">' + esc(job.role) + '</div><div class="note" style="margin-top:12px">Putting it to work: agents, RAG and computer-use automation.</div></li>';
 
   // achievements, with a link to the certificate or badge where there is one
@@ -486,6 +508,15 @@
   $('tools').innerHTML = Object.keys(R.skills).map(function (k) {
     return '<div><dt>' + esc(k) + '</dt><dd>' + R.skills[k].split(', ').map(function (s) { return '<span>' + icon(s) + esc(s) + '</span>'; }).join('') + '</dd></div>';
   }).join('');
+
+  // the visiting card turns over on its button
+  document.querySelectorAll('.vcard .flip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var c = b.closest('.vcard'), on = c.classList.toggle('flipped');
+      c.querySelectorAll('.flip').forEach(function (x) { x.setAttribute('aria-pressed', String(on)); });
+      c.querySelector(on ? '.back .flip' : '.front .flip').focus({ preventScroll: true });
+    });
+  });
 
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });

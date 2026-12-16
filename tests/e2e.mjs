@@ -17,6 +17,12 @@ try {
   check('landing: résumé and contact on the first screen', await p.$('#hello a[href="assets/rhea-laloo-resume.pdf"]') && await p.$('#hello a[href^="mailto:"]'));
   const land = await p.evaluate(() => ({ stories: document.querySelectorAll('#beats .story:not(.desk)').length, desk: !!document.querySelector('#beats .desk'), roles: document.querySelectorAll('#roles .role').length, stops: document.querySelectorAll('#route .stop').length, tools: document.querySelectorAll('#tools dd span').length }));
   check('landing: stories, experience, education and toolkit render from the shared data (no desk card)', land.stories === 8 && !land.desk && land.roles === 3 && land.stops === 4 && land.tools > 10, JSON.stringify(land));
+  const paper = await p.evaluate(() => {
+    const card = document.querySelector('.vcard'); card.querySelector('.front .flip').click();
+    const turned = card.classList.contains('flipped') && document.activeElement.textContent === 'Turn back'; card.querySelector('.back .flip').click();
+    return { badge: (document.querySelector('#role-tcs .idcard') || {}).textContent || '', badges: document.querySelectorAll('.idcard').length, stamp: (document.querySelector('#route .stop.paper .stamp') || {}).textContent || '', links: card.querySelectorAll('.back a').length, turned, back: !card.classList.contains('flipped') };
+  });
+  check('landing: paper things — an ID badge on the current role only, the degree stamped, a visiting card that turns over', /Rhea Laloo/.test(paper.badge) && /AI Engineer/.test(paper.badge) && /Since December 2025/.test(paper.badge) && paper.badges === 1 && /9\.95/.test(paper.stamp) && paper.links === 3 && paper.turned && paper.back, JSON.stringify(paper));
   // the drive: a scroll-driven 3D scene; line art at the top, then each project's "noticing" drawn as boxes
   const at = (page, p) => page.evaluate(async p => {
     scrollTo({ top: window.__story.yOf(p), behavior: 'instant' });   // p = how far along the drive (the page paces it)
@@ -149,8 +155,8 @@ try {
   /* ---------- the chub-guard case study ---------- */
   p = await ctx.newPage(); errs = pageErrors(p);
   await p.goto(url + '/chub-guard.html');
-  const cs = await p.evaluate(() => ({ h1: document.querySelector('h1').textContent, rows: document.querySelectorAll('tbody tr').length, wide: document.documentElement.scrollWidth > innerWidth, play: !!document.querySelector('a[href="index.html#playground"]') }));
-  check('case study: loads with its results table and a way to the playground', /chub-guard/.test(cs.h1) && cs.rows === 14 && cs.play && !cs.wide, JSON.stringify(cs));
+  const cs = await p.evaluate(() => ({ h1: document.querySelector('h1').textContent, rows: document.querySelectorAll('tbody tr').length, wide: document.documentElement.scrollWidth > innerWidth, play: !!document.querySelector('a[href="index.html#playground"]'), box: !!document.querySelector('.pkg[aria-hidden="true"] .box') }));
+  check('case study: loads with its results table, the boxed package and a way to the playground', /chub-guard/.test(cs.h1) && cs.rows === 14 && cs.play && cs.box && !cs.wide, JSON.stringify(cs));
   check('case study: no errors', errs.length === 0, errs.join('; '));
   await p.goto(url + '/index.html?3d=off#playground');
   await p.waitForSelector('#playground[open]', { timeout: 8000 }).catch(() => {});
