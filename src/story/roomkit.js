@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { ink, INK, PAPER } from './world.js?v=74';
+import { ink, INK, PAPER } from './world.js?v=75';
 
-const BASE = 'assets/room/', V = '?v=74';   // V: a new bake, a new address (the CDN keeps old files)
+const BASE = 'assets/room/', V = '?v=75';   // V: a new bake, a new address (the CDN keeps old files)
 const PARTS = ['shell', 'walls', 'floor', 'furniture', 'shelves', 'props'];
 // Blender's frame starts at the centre of the desk top; the glTF export (y up) lands it here in the street's frame
 const ORIGIN = [12.725, 10.76, 329];
@@ -26,10 +26,11 @@ const RED = new THREE.Color(0.85, 0.24, 0.22);
 const NEON = { x: 13.06, y: 12.56, z: 329, w: 1.3, h: 0.52 };
 
 const bitmaps = typeof createImageBitmap !== 'undefined' && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+let ANISO = 8;   // raised to the GPU's best once the renderer is known: textures seen at a slant stay sharp
 function loadTexture(url) {
   const loader = bitmaps ? new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none' }) : new THREE.ImageLoader();
   return new Promise((ok, fail) => loader.load(url, img => {
-    const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; ok(t);
+    const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = ANISO; t.needsUpdate = true; ok(t);
   }, undefined, fail));
 }
 
@@ -65,6 +66,7 @@ void main() {
 
 /** Loads the room. Resolves to { group, view, screen, phone, setSky, setAlert } once every part is in. */
 export async function loadRoomKit({ renderer, small, screenTex, phoneTex }) {
+  ANISO = renderer.capabilities.getMaxAnisotropy();
   const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
   const gltf = new GLTFLoader().setDRACOLoader(draco);
   const suffix = small ? '-s' : '';

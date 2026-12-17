@@ -4,9 +4,9 @@
    becomes a desktop: an icon per project, a terminal and the résumé. Esc steps back: object, desk, page.
    The cards are page text (readable by screen readers, selectable, linkable); the 3D is the way in, not the only way. */
 import * as THREE from 'three';
-import { APPS, drawDesk, deskHit, drawScreen } from './screen.js?v=74';
-import { mumbai } from './mumbai.js?v=74';
-import { sound } from './sound.js?v=74';
+import { APPS, drawDesk, deskHit, drawScreen } from './screen.js?v=75';
+import { mumbai } from './mumbai.js?v=75';
+import { sound } from './sound.js?v=75';
 
 const R = window.PORTFOLIO && window.PORTFOLIO.RESUME;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -164,6 +164,7 @@ function run(cmd, openApp) {
 /* ---------- the explorer ---------- */
 export function createExplore({ camera, canvas, detLayer, screenMesh, getTarget, snap, restoreView }) {
   const html = document.documentElement;
+  const frame = canvas.parentElement;   // the stage: the canvas shrinks to the visible part while the page is pinch-zoomed, the stage never does
   let active = false, ready = false, holding = false, mode = null, focusId = null, app = null, appT0 = 0, unlocked = false;
   let blendOut = 0, scanUntil = 0, now = 0, hover = null, screenHover = null;
   let yaw = 0, yawT = 0, pitch = 0, pitchT = 0, offX = 0, offY = 0;
@@ -216,7 +217,7 @@ export function createExplore({ camera, canvas, detLayer, screenMesh, getTarget,
     if (active && !blendOut) return;
     const near = Math.abs(getTarget() - SEAT_T) < 0.22 && !reduced;
     active = true; blendOut = 0; mode = 'overview'; focusId = null; app = null; yawT = yaw = pitch = pitchT = 0;
-    offX = 0; offY = canvas.clientWidth / canvas.clientHeight < 0.9 ? canvas.clientHeight * 0.16 : 0;   // where main.js's framing left it
+    offX = 0; offY = frame.clientWidth / frame.clientHeight < 0.9 ? frame.clientHeight * 0.16 : 0;   // where main.js's framing left it
     html.classList.add('exploring'); ui.hidden = false; panel.classList.remove('on'); where.textContent = 'My desk';
     tick();
     const begin = () => { ready = true; holding = true; scanUntil = now + 2.4; };
@@ -299,12 +300,12 @@ export function createExplore({ camera, canvas, detLayer, screenMesh, getTarget,
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   canvas.addEventListener('pointermove', e => {
     if (!active) return;
-    const r = canvas.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top;
+    const r = frame.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top;
     if (touch || e.pointerType === 'touch') {
       if (e.buttons) { if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 8) dragged = true; yawT = clamp(yawT - (e.clientX - lastX) * 0.005, -0.6, 0.6); lastX = e.clientX; }
     } else { yawT = (px / r.width - 0.5) * 1.05; pitchT = -(py / r.height - 0.5) * 0.3; }
   });
-  canvas.addEventListener('pointerdown', e => { downX = lastX = e.clientX; downY = e.clientY; dragged = false; const r = canvas.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; });
+  canvas.addEventListener('pointerdown', e => { downX = lastX = e.clientX; downY = e.clientY; dragged = false; const r = frame.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; });
   canvas.addEventListener('pointerleave', () => { if (!touch) { px = py = -1; } });
   canvas.addEventListener('click', () => {
     if (!active || !ready || dragged) return;
@@ -317,7 +318,7 @@ export function createExplore({ camera, canvas, detLayer, screenMesh, getTarget,
   });
   function screenAt() {
     if (px < 0) return null;
-    ndc.set(px / canvas.clientWidth * 2 - 1, -(py / canvas.clientHeight) * 2 + 1);
+    ndc.set(px / frame.clientWidth * 2 - 1, -(py / frame.clientHeight) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObject(typeof screenMesh === 'function' ? screenMesh() : screenMesh)[0];
     return hit && hit.uv ? deskHit(hit.uv.x, hit.uv.y, app) : null;
@@ -352,7 +353,7 @@ export function createExplore({ camera, canvas, detLayer, screenMesh, getTarget,
   const _sp = V(0, 0, 0), _sl = V(0, 0, 0);
   function place(dt) {
     if (!active || !ready) return;
-    const w = canvas.clientWidth, h = canvas.clientHeight, aspect = w / h, phone = w <= 760;
+    const w = frame.clientWidth, h = frame.clientHeight, aspect = w / h, phone = w <= 760;
     const panelOn = mode === 'focus', pw = Math.min(420, w * 0.42) + 24;
     const fx = panelOn && !phone ? (w - pw) / w : 1, fy = panelOn && phone ? 0.48 : 1;
     const k = reduced || snapCam ? 1 : 1 - Math.exp(-dt * 3.4), kl = reduced ? 1 : 1 - Math.exp(-dt * 5);

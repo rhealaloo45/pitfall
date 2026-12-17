@@ -10,16 +10,16 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildCar } from '../vehicle/car-model.js';
 import { CAR_SPEC } from '../vehicle/sim.js';
-import { INK, LINES, NIGHT, PAPER, ink, outline, freeze, mergeByMaterial, facadeMat, buildStreet, buildPotholes, buildCows, buildCrossing, buildWalkers, buildSky } from './world.js?v=74';
-import { buildRoom } from './room.js?v=74';
-import { loadRoomKit } from './roomkit.js?v=74';
-import { buildMarineDrive, along, LENGTH } from './marine.js?v=74';
-import { screenTex, drawScreen, setWallpaper } from './screen.js?v=74';
-import { loadKit, streetProps, marineProps } from './props.js?v=74';
-import { createExplore, useKitSpots } from './explore.js?v=74';
-import { mumbai } from './mumbai.js?v=74';
-import { buildRain } from './rain.js?v=74';
-import { sound } from './sound.js?v=74';
+import { INK, LINES, NIGHT, PAPER, ink, outline, freeze, mergeByMaterial, facadeMat, buildStreet, buildPotholes, buildCows, buildCrossing, buildWalkers, buildSky } from './world.js?v=75';
+import { buildRoom } from './room.js?v=75';
+import { loadRoomKit } from './roomkit.js?v=75';
+import { buildMarineDrive, along, LENGTH } from './marine.js?v=75';
+import { screenTex, drawScreen, setWallpaper } from './screen.js?v=75';
+import { loadKit, streetProps, marineProps } from './props.js?v=75';
+import { createExplore, useKitSpots } from './explore.js?v=75';
+import { mumbai } from './mumbai.js?v=75';
+import { buildRain } from './rain.js?v=75';
+import { sound } from './sound.js?v=75';
 const loaded = n => window.__load && window.__load(n);   // the "training" loader in the corner: epoch n of 10
 loaded(3);
 
@@ -35,8 +35,11 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { document.documentElement.classList.add('no-3d'); throw e; }
-const maxPR = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
-let pr = Math.min(maxPR, 1.5);
+// sharpness: draw at the screen's own pixel density, up to a pixel budget (a 2× laptop gets its full 2×, a bigger
+// screen a little less), and follow browser zoom. adapt() steps it down when frames get slow and back up after
+const BUDGET = small ? 2.6e6 : 6.2e6;
+const prCap = () => Math.max(1, Math.min(devicePixelRatio || 1, Math.sqrt(BUDGET / Math.max(1, stage.clientWidth * stage.clientHeight))));
+let maxPR = prCap(), pr = Math.min(maxPR, small ? 1.5 : 1.75), lastDpr = devicePixelRatio || 1;
 renderer.setPixelRatio(pr);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -264,17 +267,51 @@ const clock = new THREE.Clock();
 let tTarget = 0, tNow = 0, dist = 0, lastD = 0, time = 0;
 const dayTop = new THREE.Color(0x2b4a7a), dayBot = new THREE.Color(0xf3c9a2), nightTop = new THREE.Color(0x050a1a), nightBot = new THREE.Color(0x221c38);
 const sunDay = new THREE.Color(0xffe0bd), moonC = new THREE.Color(0x9fb4ff);
-let avg = 16, adaptT = 0;
-function adapt(dt) {
-  avg = avg * 0.9 + dt * 1000 * 0.1; adaptT += dt;
+// adapt: frame times are measured against the screen's own refresh (16.7 ms at 60 Hz, 8.3 at 120), so a frame
+// that keeps up counts as fast and the sharpness climbs back after a slow patch. A level that proved too slow
+// isn't tried again for a while, so it doesn't see-saw
+let avg = 16.7, adaptT = 0, vsync = 16.7, tooSlow = Infinity, slowT = 0, sinceUp = Infinity;
+function adapt(raw) {
+  const ms = raw * 1000;
+  if (ms > 100 || ms < 3 || document.hidden) return;   // a hitch (a tab switch, a texture upload) or a frame drawn by hand
+  vsync = clamp(vsync + (ms < vsync ? -0.15 : 0.05), 6.9, 16.7);   // the quickest quarter of frames: the refresh, 60 Hz at most
+  avg = avg * 0.9 + ms * 0.1; adaptT += raw; slowT += raw; sinceUp += raw;
+  if (slowT > 30) tooSlow = Infinity;
   if (adaptT < 1.2) return;
-  const next = avg > 24 && pr > 1 ? Math.max(1, pr - 0.25) : avg < 15 && pr < maxPR && adaptT > 4 ? Math.min(maxPR, pr + 0.25) : pr;
-  if (next !== pr) { pr = next; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); adaptT = 0; }
+  let next = pr;
+  if (avg > vsync * 1.45 && pr > 1) { next = Math.max(1, pr - 0.25); if (sinceUp < 6) { tooSlow = pr; slowT = 0; } }   // only a step up that caused it is remembered, not a loading hitch
+  else if (avg < vsync * 1.15 && adaptT > 3 && pr < maxPR && pr + 0.25 < tooSlow) { next = Math.min(maxPR, pr + 0.25); sinceUp = 0; }
+  if (next !== pr) { pr = next; fit(); adaptT = 0; }
+}
+/* pinch zoom magnifies the page, canvas and all, so a plain canvas goes soft. While zoomed, the canvas shrinks to
+   just the part on screen and that part is drawn at the finer scale: sharp at any zoom, for the same pixel count */
+const vv = window.visualViewport;
+let zoom = null, fitKey = '';
+function fit() {
+  const W = stage.clientWidth, H = stage.clientHeight, s = vv ? vv.scale : 1;
+  let z = null;
+  if (s > 1.02) { const x = clamp(vv.offsetLeft, 0, W - 1), y = clamp(vv.offsetTop, 0, H - 1); z = { x, y, w: Math.min(vv.width, W - x), h: Math.min(vv.height, H - y), s }; }
+  const key = (z ? [z.x, z.y, z.w, z.h, s] : [W, H]).concat(pr).map(n => n.toFixed(2)).join();
+  if (key === fitKey) return;
+  fitKey = key; zoom = z;
+  if (z) { canvas.style.cssText = `position:absolute;left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px`; renderer.setPixelRatio(pr * s); renderer.setSize(z.w, z.h, false); }
+  else { canvas.style.cssText = ''; renderer.setPixelRatio(pr); renderer.setSize(W, H, false); }
+}
+if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+// the camera keeps framing the whole page; only while zoomed is its view cut down to the part on screen
+function draw() {
+  fit();
+  if (!zoom) { renderer.render(scene, camera); return; }
+  const W = stage.clientWidth, H = stage.clientHeight, v = camera.view && camera.view.enabled ? { ...camera.view } : null;
+  const f = v || { fullWidth: W, fullHeight: H, offsetX: 0, offsetY: 0, width: W, height: H }, kx = f.width / W, ky = f.height / H;
+  camera.setViewOffset(f.fullWidth, f.fullHeight, f.offsetX + zoom.x * kx, f.offsetY + zoom.y * ky, zoom.w * kx, zoom.h * ky);
+  renderer.render(scene, camera);
+  if (v) camera.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX, v.offsetY, v.width, v.height); else camera.clearViewOffset();
 }
 const stageVars = { alert: '', cozy: '' };
 function setVar(k, v) { if (stageVars[k] !== v) { stageVars[k] = v; stage.style.setProperty('--' + k, v); } }
 function frame() {
-  const dt = Math.min(0.05, clock.getDelta()); time += dt; adapt(dt);
+  const raw = clock.getDelta(), dt = Math.min(0.05, raw); time += dt; adapt(raw);
   const tWas = tNow;
   tNow = reduced ? tTarget : tNow + (tTarget - tNow) * (1 - Math.exp(-dt * 7));
   if (desk.holding) tNow = desk.T;   // while you sit at the desk, the drive waits there
@@ -373,10 +410,10 @@ function frame() {
   room.group.visible = roomInView;
   placeCamera(T);
   desk.camera(dt);   // seated: the desk's own camera (or the blend back into the drive's)
-  updateBoxes(p, canvas.clientWidth, canvas.clientHeight);
-  desk.boxes(canvas.clientWidth, canvas.clientHeight);
+  updateBoxes(p, stage.clientWidth, stage.clientHeight);
+  desk.boxes(stage.clientWidth, stage.clientHeight);
   desk.seatable(T);
-  renderer.render(scene, camera);
+  draw();
 }
 
 /* ---------- scroll, size, loop ---------- */
@@ -389,8 +426,10 @@ function measure() {
   veils = [...document.querySelectorAll('[data-veil]')].map(el => { const b = el.getBoundingClientRect(); return { top: b.top + scrollY, bottom: b.bottom + scrollY, v: el.dataset.veil }; });
 }
 function resize() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h;
+  const w = stage.clientWidth, h = stage.clientHeight, d = devicePixelRatio || 1;
+  if (d !== lastDpr) { pr *= d / lastDpr; lastDpr = d; }   // browser zoom: keep the same sharpness per screen pixel
+  maxPR = prCap(); pr = clamp(pr, 1, maxPR); fitKey = ''; fit();
+  camera.aspect = w / h;
   // on tall screens the cards sit in the lower half, so the scene is framed in the upper half
   if (w / h < 0.9) camera.setViewOffset(w, h, 0, h * 0.16, w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
@@ -472,4 +511,4 @@ if (rail) {
   addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true }); upd();
   railUpdate = upd;
 }
-const hook = { renderer, yOf: p => trackTop + DRIVE.y(p) / DRIVE.length * trackSpan, p: () => Math.min(1, tNow), t: () => tNow, target: () => tTarget, ink: () => INK.value, camera, scene, frame, snap: () => { measure(); onScroll(); tNow = tTarget; frame(); railUpdate(); }, boxes: () => targets.filter(t => t.on).map(t => t.el.textContent), car: () => carPos.clone(), desk, kit: false };   // for tests
+const hook = { renderer, yOf: p => trackTop + DRIVE.y(p) / DRIVE.length * trackSpan, p: () => Math.min(1, tNow), t: () => tNow, target: () => tTarget, ink: () => INK.value, camera, scene, frame, snap: () => { measure(); onScroll(); tNow = tTarget; frame(); railUpdate(); }, boxes: () => targets.filter(t => t.on).map(t => t.el.textContent), car: () => carPos.clone(), desk, kit: false, quality: () => ({ pr, maxPR, avg, vsync, tooSlow, zoom }) };   // for tests
