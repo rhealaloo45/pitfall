@@ -4,9 +4,9 @@
    becomes a desktop: an icon per project, a terminal and the résumé. Esc steps back: object, desk, page.
    The cards are page text (readable by screen readers, selectable, linkable); the 3D is the way in, not the only way. */
 import * as THREE from 'three';
-import { APPS, drawDesk, deskHit, drawScreen } from './screen.js?v=75';
-import { mumbai } from './mumbai.js?v=75';
-import { sound } from './sound.js?v=75';
+import { APPS, drawDesk, deskHit, drawScreen } from './screen.js?v=76';
+import { mumbai } from './mumbai.js?v=76';
+import { sound } from './sound.js?v=76';
 
 const R = window.PORTFOLIO && window.PORTFOLIO.RESUME;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);

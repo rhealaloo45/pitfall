@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { ink, INK, PAPER } from './world.js?v=75';
+import { ink, INK, PAPER } from './world.js?v=76';
 
-const BASE = 'assets/room/', V = '?v=75';   // V: a new bake, a new address (the CDN keeps old files)
+const BASE = 'assets/room/', V = '?v=76';   // V: a new bake, a new address (the CDN keeps old files)
 const PARTS = ['shell', 'walls', 'floor', 'furniture', 'shelves', 'props'];
 // Blender's frame starts at the centre of the desk top; the glTF export (y up) lands it here in the street's frame
 const ORIGIN = [12.725, 10.76, 329];

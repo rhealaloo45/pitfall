@@ -14,8 +14,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
-import { ink, facadeMat } from './world.js?v=75';
-import { mumbai } from './mumbai.js?v=75';
+import { ink, facadeMat } from './world.js?v=76';
+import { mumbai } from './mumbai.js?v=76';
 import { buildCar } from '../vehicle/car-model.js';
 import { CAR_SPEC } from '../vehicle/sim.js';
 
@@ -306,6 +306,7 @@ export function buildRoom(scene, { screenTex, stillUrl }) {
   const O = new THREE.Group(); O.name = 'outside'; G.add(O);   // the facade and the street window
   /* ---- the building around a small room: just one more lit window in the block ---- */
   const solid = facadeMat(0xe2dace, 77, 22, 30), facade = mat(0xe8e1d6, { roughness: 0.9 }), fx = 9.7;
+  solid.userData.shell = facade.userData.shell = true;   // (the Blender street brings its own walls: see useStreet)
   O.add(box(14.5, 9.8, 22, solid, 16.75, 4.9, 329), box(14.5, 17, 22, solid, 16.75, 21.5, 329));
   O.add(box(14.5, 3.2, 9, solid, 16.75, 11.4, 322.5), box(14.5, 3.2, 9, solid, 16.75, 11.4, 335.5), box(10.7, 3.2, 4, solid, 18.65, 11.4, 329));
   // (held 4 mm back from the opening, where the Blender room's window reveals take over)
@@ -599,6 +600,8 @@ export function buildRoom(scene, { screenTex, stillUrl }) {
     setSky(want) { view.material.map = view.userData[want]; if (room.kit) room.kit.setSky(want); },
     /** 0–1: the attack's red (the stand-in has a real red light for it) */
     setAlert(a) { if (room.kit) room.kit.setAlert(a); },
+    /** the Blender street has arrived: it has this building too (window reveal and all), so the stand-in's walls go */
+    useStreet() { O.traverse(o => { if (o.isMesh && o.material && o.material.userData && o.material.userData.shell) o.visible = false; }); },
     /** the Blender room has arrived: it takes over the inside */
     useKit(kit) {
       I.visible = false; G.add(kit.group); room.kit = kit;

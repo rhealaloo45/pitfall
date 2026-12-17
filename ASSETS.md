@@ -47,6 +47,12 @@ The MIT licence requires keeping the copyright notice. It ships inside the files
   * Skies: [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) for sunset and [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) for day, both from Poly Haven, CC0. The sunset's sun direction was moved for the picture.
 * The Blender files and the downloaded sources stay out of the repository.
 
+## The street, modelled in Blender
+
+* **`assets/street/street.glb` and `assets/street/light-*.webp`:** the drive's buildings, pavements, kerbs, trees and palms, modelled for this project by script in Blender 5.2 (`blender/scripts/street/build.py`). The Art Deco style (rounded corners, curved eyebrows over the windows, portholes) follows Marine Drive's real buildings; no photo, logo or building design was copied. The evening light is baked in Cycles (on the big surfaces as light maps, on the small parts onto their corners), and the mesh is Draco-compressed. `-s` files are the smaller textures phones load. The moving things (cars, people, cows, lights) stay as the site's own code.
+* **Tiling textures** (`asphalt`, `pavers`, `plaster`): [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Interlocking Concrete Pavers](https://polyhaven.com/a/interlocking_concrete_pavers) and [Beige Wall 001](https://polyhaven.com/a/beige_wall_001), from Poly Haven, CC0, resized and converted to WebP.
+* **`shops*.webp`, `leaves*.webp`, `fronds*.webp`:** the shop boards are the site's own signboards (`src/story/world.js`), redrawn larger; the leaves and palm fronds are drawn by this project's scripts.
+
 ## Audio
 
 All sound is synthesized live with the Web Audio API (`src/core/audio.js`): engine, tyres, wind, horn, pickups, impacts and pigeon wings. There are no sample files.

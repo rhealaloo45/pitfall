@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { ink, mergeByMaterial, LINES } from './world.js?v=75';
-import { along, LENGTH } from './marine.js?v=75';
+import { ink, mergeByMaterial, LINES } from './world.js?v=76';
+import { along, LENGTH } from './marine.js?v=76';
 
 /* how big each model should be, and which way it faces (radians to turn it so its front points along +z) */
 const SPEC = {
@@ -105,9 +105,11 @@ export function streetProps(street, kit) {
     }
   }
   // street lights at the kerb between the trees, arms out over the road; benches, bins and a hydrant on the pavement
+  const lamps = [];   // [x, z] of each, for the pools of light they throw after dark (streetkit.js)
   for (let z = 12; z < 336; z += 22) for (const sx of [-1, 1]) {
     const lz = z + (sx > 0 ? 0 : 11);
     if (sx > 0 ? z > 276 || (z > 236 && z < 252) : !clear(lz, camPath)) continue;
+    lamps.push([sx * 6.6, lz]);
     G.add(put(kit, (z / 22) % 2 ? 'streetlight' : 'streetlight2', sx * 6.6, z + (sx > 0 ? 0 : 11), sx > 0 ? -Math.PI / 2 : Math.PI / 2));
   }
   for (const [sx, z] of [[1, 34], [-1, 58], [1, 138], [-1, 96], [1, 226], [-1, 300], [1, 160], [1, 104]]) {
@@ -124,7 +126,7 @@ export function streetProps(street, kit) {
   // two cars waiting at the red light on the far side of the crossing; they pull away on green
   const waiting = [put(kit, 'taxi', -2.3, 255.5, Math.PI), put(kit, 'car_hatch', -2.2, 261.5, Math.PI)];
   for (const c of waiting) { c.userData.z0 = c.position.z; c.traverse(o => { o.userData.moving = true; }); street.add(c); }
-  return { update(go) { waiting.forEach((c, k) => { c.position.z = c.userData.z0 - Math.max(0, go - k * 0.2) ** 2 * 60; }); } };
+  return { lamps, update(go) { waiting.forEach((c, k) => { c.position.z = c.userData.z0 - Math.max(0, go - k * 0.2) ** 2 * 60; }); } };
 }
 
 /* ---------- Marine Drive: benches facing the bay, and boats on it ---------- */

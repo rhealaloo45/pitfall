@@ -10,16 +10,17 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildCar } from '../vehicle/car-model.js';
 import { CAR_SPEC } from '../vehicle/sim.js';
-import { INK, LINES, NIGHT, PAPER, ink, outline, freeze, mergeByMaterial, facadeMat, buildStreet, buildPotholes, buildCows, buildCrossing, buildWalkers, buildSky } from './world.js?v=75';
-import { buildRoom } from './room.js?v=75';
-import { loadRoomKit } from './roomkit.js?v=75';
-import { buildMarineDrive, along, LENGTH } from './marine.js?v=75';
-import { screenTex, drawScreen, setWallpaper } from './screen.js?v=75';
-import { loadKit, streetProps, marineProps } from './props.js?v=75';
-import { createExplore, useKitSpots } from './explore.js?v=75';
-import { mumbai } from './mumbai.js?v=75';
-import { buildRain } from './rain.js?v=75';
-import { sound } from './sound.js?v=75';
+import { INK, LINES, NIGHT, PAPER, ink, outline, freeze, mergeByMaterial, facadeMat, buildStreet, buildPotholes, buildCows, buildCrossing, buildWalkers, buildSky } from './world.js?v=76';
+import { buildRoom } from './room.js?v=76';
+import { loadRoomKit } from './roomkit.js?v=76';
+import { loadStreetKit, STREET_SUN } from './streetkit.js?v=76';
+import { buildMarineDrive, along, LENGTH } from './marine.js?v=76';
+import { screenTex, drawScreen, setWallpaper } from './screen.js?v=76';
+import { loadKit, streetProps, marineProps } from './props.js?v=76';
+import { createExplore, useKitSpots } from './explore.js?v=76';
+import { mumbai } from './mumbai.js?v=76';
+import { buildRain } from './rain.js?v=76';
+import { sound } from './sound.js?v=76';
 const loaded = n => window.__load && window.__load(n);   // the "training" loader in the corner: epoch n of 10
 loaded(3);
 
@@ -57,6 +58,7 @@ scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 const sky = buildSky(scene);
 const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x6b5a48, 0.9);
 const sun = new THREE.DirectionalLight(0xffe0bd, 2.4);
+const sunFrom = new THREE.Vector3(-30, 40, -22);   // where the sun sits, from what it lights (the Blender street lowers it to its own)
 sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 140 });
 sun.shadow.bias = -0.0004;
@@ -155,7 +157,7 @@ outline(car.root, 40, { bake: false });   // the car moves: its outlines ride on
 car.root.traverse(o => { o.userData.moving = true; });
 for (const g of [street, crossing.group, room.group, marine, ...holes.map(h => h.obj), ...herd.map(c => c.obj)]) freeze(g);
 
-let lastEnv = -1;
+let lastEnv = -1, streetKit = null;   // streetKit: the Blender street, once it has loaded
 const envMats = [];
 scene.traverse(o => { for (const m of [].concat(o.material || [])) if ('envMapIntensity' in m && !envMats.some(e => e[0] === m)) envMats.push([m, m.envMapIntensity]); });
 const sim = { wheels: [0, 1, 2, 3].map(() => ({ len: CAR_SPEC.restLength, steer: 0, spin: 0 })), steerAngle: 0, brakeLight: false, rpm: 5200, gear: 3, speed: 0 };
@@ -337,6 +339,7 @@ function frame() {
   const env = 1 - night * 0.82;
   if (Math.abs(env - lastEnv) > 0.01) { lastEnv = env; for (const [m, base] of envMats) m.envMapIntensity = base * env; }
   for (const m of NIGHT.mats) m.emissiveIntensity = night * 1.3;
+  if (streetKit) streetKit.update(night);
   for (const [m, base] of marine.userData.glows || []) m.opacity = base * night;   // the Queen's Necklace glows after dark
   if (marine.userData.sea) marine.userData.sea.color.lerpColors(seaDay, seaNight, night);
   sky.top.value.lerpColors(dayTop, nightTop, night); sky.bottom.value.lerpColors(dayBot, nightBot, night);
@@ -345,7 +348,7 @@ function frame() {
   headlight.intensity = night > 0.3 ? 45 * night : 0;
   carLight.intensity = T > 1.1 ? 26 * outside : 0;
   const focus = T > 1.1 || p < 0.66 ? carPos : room.screenTarget;
-  sun.position.set(focus.x - 30, 40, focus.z - 22); sun.target.position.copy(focus);
+  sun.position.copy(focus).add(sunFrom); sun.target.position.copy(focus);
   // the signal: red while people cross, then green
   const L = crossing.lights, go = p > 0.615, amber = p > 0.6 && !go;
   if (streetLife) streetLife.update(Math.max(0, (p - 0.615) / 0.03));   // the waiting cars pull away on green
@@ -483,6 +486,16 @@ function start() {
     renderer.compileAsync(kit.group, camera, scene).catch(() => {});
     performance.mark('story:room-kit'); hook.kit = true;
   }).catch(e => console.warn('room kit unavailable', e));
+  // and the street as I built it in Blender: it takes over from the hand-built one (whose line art it keeps)
+  loadStreetKit({ renderer, small, sky, lamps: streetLife ? streetLife.lamps : [] }).then(sk => {
+    for (const o of street.children) if ((o.isMesh || o.isInstancedMesh) && !o.userData.moving) o.visible = false;
+    street.add(sk.group); freeze(sk.group); room.useStreet(); streetKit = sk;
+    sunFrom.copy(STREET_SUN).multiplyScalar(-46);   // the live sun moves to where the bake's was, so their shadows agree
+    sunDay.setHex(0xffb780);   // and takes its sunset colour, so the car and the people are lit as the street is
+    car.root.traverse(o => { if (o.isMesh) o.receiveShadow = true; });   // the car drives through the buildings' shade
+    renderer.compileAsync(sk.group, camera, scene).catch(() => {});
+    performance.mark('story:street-kit'); hook.street = true;
+  }).catch(e => console.warn('street kit unavailable', e));
 }
 performance.mark('story:outlined'); loaded(8);
 renderer.compile(scene, camera);   // queues every shader build
