@@ -10,15 +10,16 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildCar } from '../vehicle/car-model.js';
 import { CAR_SPEC } from '../vehicle/sim.js';
-import { INK, LINES, NIGHT, PAPER, ink, outline, freeze, mergeByMaterial, facadeMat, buildStreet, buildPotholes, buildCows, buildCrossing, buildWalkers, buildSky } from './world.js?v=72';
-import { buildRoom } from './room.js?v=72';
-import { buildMarineDrive, along, LENGTH } from './marine.js?v=72';
-import { screenTex, drawScreen, setWallpaper } from './screen.js?v=72';
-import { loadKit, streetProps, marineProps } from './props.js?v=72';
-import { createExplore } from './explore.js?v=72';
-import { mumbai } from './mumbai.js?v=72';
-import { buildRain } from './rain.js?v=72';
-import { sound } from './sound.js?v=72';
+import { INK, LINES, NIGHT, PAPER, ink, outline, freeze, mergeByMaterial, facadeMat, buildStreet, buildPotholes, buildCows, buildCrossing, buildWalkers, buildSky } from './world.js?v=73';
+import { buildRoom } from './room.js?v=73';
+import { loadRoomKit } from './roomkit.js?v=73';
+import { buildMarineDrive, along, LENGTH } from './marine.js?v=73';
+import { screenTex, drawScreen, setWallpaper } from './screen.js?v=73';
+import { loadKit, streetProps, marineProps } from './props.js?v=73';
+import { createExplore, useKitSpots } from './explore.js?v=73';
+import { mumbai } from './mumbai.js?v=73';
+import { buildRain } from './rain.js?v=73';
+import { sound } from './sound.js?v=73';
 const loaded = n => window.__load && window.__load(n);   // the "training" loader in the corner: epoch n of 10
 loaded(3);
 
@@ -108,7 +109,7 @@ standardize(room.group);
 // the light setup, and that makes the renderer rebuild every shader in the scene
 room.group.updateMatrixWorld(true);
 for (const l of [...Object.values(room.lights), room.lights.lampLight.target]) scene.attach(l);
-mergeByMaterial(room.group);   // the room's static furniture (and the model car) as a few meshes
+mergeByMaterial(room.outside); mergeByMaterial(room.inside);   // the room's static furniture (and the model car) as a few meshes
 const rain = mumbai().monsoon ? buildRain(room) : null;   // June to September: rain on the window
 setWallpaper(STILL);
 performance.mark('story:room'); loaded(6);
@@ -325,14 +326,14 @@ function frame() {
     u.brain.position.y = 1.74 + b * 0.42; u.brain.rotation.y = time * 0.8 + i;
     u.bw.material.opacity = b; u.glow.material.opacity = b * (0.25 + Math.sin(time * 4 + i * 2) * 0.12);
   });
-  // my room: warm lamps, fairy lights; then the attack turns it red and packets stream into the laptop
+  // my room: warm lamps; then the attack turns it red and packets stream into the laptop
   const RL = room.lights, attack = sstep(clamp((p - 0.942) / 0.035)) * (1 - sstep(clamp((a - 0.02) / 0.05)));
   const roomInView = T > 0.6 && T < 1.16;
   const glowOn = roomInView ? night * (inRoom ? 1 : 0.75) : 0;
   RL.lampLight.intensity = 5 * glowOn * (1 - attack * 0.6); RL.floorLight.intensity = 2.2 * glowOn * (1 - attack * 0.7);
   RL.moon.intensity = 0.9 * glowOn;
   RL.alarm.intensity = roomInView ? attack * (4 + Math.sin(time * 6) * 2) : 0;
-  room.fairy.glow.material.size = 0.16 * (0.92 + Math.sin(time * 2.3) * 0.08);
+  room.setAlert(roomInView ? attack * (0.75 + Math.sin(time * 6) * 0.2) : 0);
   setVar('alert', (attack * (0.75 + Math.sin(time * 6) * 0.25)).toFixed(3));
   setVar('cozy', (sstep(clamp((T - 0.72) / 0.04)) * (1 - sstep(clamp((T - 1.05) / 0.05)))).toFixed(2));
   room.packets.visible = attack > 0.02;
@@ -359,8 +360,8 @@ function frame() {
   if (time - skyAt > 1) {
     skyAt = time;
     if (roomInView) room.phone.update();
-    const want = desk.active ? mumbai().sky : light ? 'sunset' : 'night', view = room.windowView;
-    if (view && want !== skyNow) { skyNow = want; view.material.map = view.userData[want]; room.lights.moon.color.set({ night: 0x7f9cff, sunset: 0xffa56e, day: 0xfff1dc }[want]); }
+    const want = desk.active ? mumbai().sky : light ? 'sunset' : 'night';
+    if (want !== skyNow) { skyNow = want; room.setSky(want); room.lights.moon.color.set({ night: 0x7f9cff, sunset: 0xffa56e, day: 0xfff1dc }[want]); }
   }
   // only draw what this part of the page can see
   marine.visible = T > 0.6;
@@ -412,7 +413,7 @@ addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', () => { resize(); onScroll(); });
 new ResizeObserver(() => { measure(); onScroll(); }).observe(document.body);
 resize(); onScroll(); tNow = tTarget;
-const desk = createExplore({ camera, canvas, detLayer, screenMesh: room.screen, getTarget: () => tTarget,
+const desk = createExplore({ camera, canvas, detLayer, screenMesh: () => room.screen, getTarget: () => tTarget,
   snap: () => { measure(); onScroll(); tNow = tTarget; }, restoreView: resize });
 // compile every material and upload every texture up front, so nothing stalls mid-scroll. Browsers that can
 // build shaders in the background do so while the page stays scrollable.
@@ -435,6 +436,14 @@ function start() {
   document.documentElement.classList.add('scene-ready');
   window.__story = hook; window.__desk = desk;
   performance.mark('story:ready'); loaded(10);
+  // then the room as I modelled it in Blender, in the background; the stand-in stays if it can't load
+  loadRoomKit({ renderer, small, screenTex, phoneTex: room.phone.tex }).then(kit => {
+    room.useKit(kit); freeze(kit.group); useKitSpots();
+    if (rain) rain.mesh.position.x = 13.2;   // on the glass, which is deeper in the wall than the stand-in's
+    skyNow = ''; skyAt = -9;   // pick its sky on the next frame
+    renderer.compileAsync(kit.group, camera, scene).catch(() => {});
+    performance.mark('story:room-kit'); hook.kit = true;
+  }).catch(e => console.warn('room kit unavailable', e));
 }
 performance.mark('story:outlined'); loaded(8);
 renderer.compile(scene, camera);   // queues every shader build
@@ -463,4 +472,4 @@ if (rail) {
   addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true }); upd();
   railUpdate = upd;
 }
-const hook = { renderer, yOf: p => trackTop + DRIVE.y(p) / DRIVE.length * trackSpan, p: () => Math.min(1, tNow), t: () => tNow, target: () => tTarget, ink: () => INK.value, camera, scene, frame, snap: () => { measure(); onScroll(); tNow = tTarget; frame(); railUpdate(); }, boxes: () => targets.filter(t => t.on).map(t => t.el.textContent), car: () => carPos.clone(), desk };   // for tests
+const hook = { renderer, yOf: p => trackTop + DRIVE.y(p) / DRIVE.length * trackSpan, p: () => Math.min(1, tNow), t: () => tNow, target: () => tTarget, ink: () => INK.value, camera, scene, frame, snap: () => { measure(); onScroll(); tNow = tTarget; frame(); railUpdate(); }, boxes: () => targets.filter(t => t.on).map(t => t.el.textContent), car: () => carPos.clone(), desk, kit: false };   // for tests

@@ -4,9 +4,9 @@
    becomes a desktop: an icon per project, a terminal and the résumé. Esc steps back: object, desk, page.
    The cards are page text (readable by screen readers, selectable, linkable); the 3D is the way in, not the only way. */
 import * as THREE from 'three';
-import { APPS, drawDesk, deskHit, drawScreen } from './screen.js?v=72';
-import { mumbai } from './mumbai.js?v=72';
-import { sound } from './sound.js?v=72';
+import { APPS, drawDesk, deskHit, drawScreen } from './screen.js?v=73';
+import { mumbai } from './mumbai.js?v=73';
+import { sound } from './sound.js?v=73';
 
 const R = window.PORTFOLIO && window.PORTFOLIO.RESUME;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -34,6 +34,24 @@ const SPOTS = [
   { id: 'shelf', name: 'Trophy shelf', label: 'trophy_shelf', score: 0.96, c: [12.62, 11.72, 330.62], s: [0.86, 0.56, 0.2], dir: [-0.12, 0, -1], margin: 1.12 },
 ];
 for (const s of SPOTS) { s.c = V(...s.c); s.s = V(...s.s); s.dir = V(...s.dir).normalize(); }
+// the same things in the room modelled in Blender (roomkit.js), from its objects' bounds; the sticky note is on the pinboard there
+const KIT_SPOTS = {
+  monitor: { c: [12.952, 11.079, 329], s: [0.06, 0.36, 0.81] },
+  window: { c: [13.2, 11.71, 329], s: [0.06, 0.92, 1.75] },
+  sticky: { c: [12.566, 11.71, 327.24], s: [0.085, 0.085, 0.012], dir: [-0.15, 0.05, 1] },
+  f1: { c: [12.935, 10.781, 329.207], s: [0.09, 0.05, 0.25] },
+  duck: { c: [12.835, 10.804, 328.97], s: [0.11, 0.09, 0.1] },
+  pi: { c: [12.703, 10.768, 329.122], s: [0.11, 0.035, 0.11] },
+  mug: { c: [12.695, 10.807, 329.362], s: [0.085, 0.1, 0.11] },
+  phone: { c: [12.787, 10.835, 329.68], s: [0.085, 0.15, 0.08] },
+  notebook: { c: [12.61, 10.775, 328.45], s: [0.26, 0.03, 0.36] },
+  pinboard: { c: [12.415, 11.82, 327.234], s: [1.0, 0.65, 0.03] },
+  shelf: { c: [12.615, 11.81, 330.637], s: [0.86, 0.76, 0.29] },
+};
+/** The Blender room has taken over: move every box to its object there. */
+export function useKitSpots() {
+  for (const s of SPOTS) { const k = KIT_SPOTS[s.id]; if (!k) continue; s.c.set(...k.c); s.s.set(...k.s); if (k.dir) s.dir.set(...k.dir).normalize(); }
+}
 const byId = id => SPOTS.find(s => s.id === id);
 
 /* ---------- the cards: what each thing stands for, from the shared portfolio data ---------- */
@@ -65,13 +83,14 @@ const CARDS = {
     const m = mumbai();
     const out = { night: 'it’s dark out', sunset: 'the sun is low over the bay', day: 'it’s daytime out there' }[m.sky];
     return head('window', 'Mumbai, right now') + `<p>It’s <b>${esc(m.time)}</b> in Mumbai, ${esc(m.date)}. The desk keeps Mumbai hours: the screen and the phone show the time here, and through the window ${out}.</p>` +
-      '<p>The view is the one I’d like one day: the Queen’s Necklace, Marine Drive’s lights along the bay.</p>' + (m.monsoon ? '<p>It’s monsoon season, so it’s raining on the glass.</p>' : '');
+      '<p>The view is the one I’d like one day: the Queen’s Necklace, Marine Drive’s lights along the bay.</p>' + (m.monsoon ? '<p>It’s monsoon season, so it’s raining on the glass.</p>' : '') +
+      '<p class="dm">Rendered in Blender from real buildings and coastline. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>';
   },
   sticky: () => {
     const n = R.now || { items: [] };
     return head('sticky_note', 'Now') + list(n.items.map(esc)) + (n.updated ? `<p class="dm">Updated ${esc(n.updated)}.</p>` : '');
   },
-  f1: () => head('f1_model_car', 'Why this site is a drive') + '<p>There’s a race helmet on the shelf, a LIGHTS OUT print on the wall and a BOX BOX! note on the screen. So the site is a drive: it starts on a street, with potholes and cattle, and ends here at my desk, with LLM systems and agents.</p>' +
+  f1: () => head('f1_model_car', 'Why this site is a drive') + '<p>There’s a race helmet on the shelf and a LIGHTS OUT print on the wall. So the site is a drive: it starts on a street, with potholes and cattle, and ends here at my desk, with LLM systems and agents.</p>' +
     '<div class="card-acts"><button type="button" class="try" data-replay>' + PLAY + 'Replay the drive</button></div>',
   duck: () => storyCard(story('chub-guard'), 'rubber_duck', 'Rubber-duck debugging, automated'),
   pi: () => storyCard(story('roadhawk'), 'raspberry_pi'),
@@ -300,7 +319,7 @@ export function createExplore({ camera, canvas, detLayer, screenMesh, getTarget,
     if (px < 0) return null;
     ndc.set(px / canvas.clientWidth * 2 - 1, -(py / canvas.clientHeight) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObject(screenMesh)[0];
+    const hit = ray.intersectObject(typeof screenMesh === 'function' ? screenMesh() : screenMesh)[0];
     return hit && hit.uv ? deskHit(hit.uv.x, hit.uv.y, app) : null;
   }
   function spotAt() {

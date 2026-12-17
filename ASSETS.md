@@ -7,7 +7,7 @@ Everything a visitor downloads is listed here: its source, author, licence, and 
 | Asset | Source | Author | Licence | Used for | Modifications |
 |---|---|---|---|---|---|
 | three.js r0.160.0 core (`three.module.js`) | https://cdn.jsdelivr.net/npm/three@0.160.0 | three.js authors | MIT | Rendering in all pages | None |
-| three.js add-ons: `GLTFLoader` (circuit), `BufferGeometryUtils`, `RoundedBoxGeometry`, `EffectComposer`, `RenderPass`, `ShaderPass`, `UnrealBloomPass`, `OutputPass`, `GTAOPass`, `CSM` | same package, `examples/jsm/` | three.js authors | MIT (same licence file as the core) | Geometry helpers, post-processing, ambient occlusion, cascaded shadows | None |
+| three.js add-ons: `GLTFLoader` (circuit, street kit, room), `DRACOLoader` and its decoder (`libs/draco/gltf/`, the room), `BufferGeometryUtils`, `RoundedBoxGeometry`, `EffectComposer`, `RenderPass`, `ShaderPass`, `UnrealBloomPass`, `OutputPass`, `GTAOPass`, `CSM` | same package, `examples/jsm/` | three.js authors | MIT (same licence file as the core) | Geometry helpers, post-processing, ambient occlusion, cascaded shadows | None |
 
 The MIT licence requires keeping the copyright notice. It ships inside the files served from the CDN (`Copyright 2010-2023 Three.js Authors`, SPDX `MIT`). Dev-only test tooling (`three` from npm, Playwright preinstalled in CI images) is never shipped to visitors.
 
@@ -31,12 +31,21 @@ The MIT licence requires keeping the copyright notice. It ships inside the files
 
 ## Textures and images
 
-* **Textures:** every texture is generated at runtime — painted on an HTML canvas or computed from tileable noise in JavaScript (facade and ground texture arrays, foliage atlas, carbon weave, wave normals, livery, signs, tyre sidewalls) — and uploaded with mipmaps. The sky is computed in a shader. None are image files.
+* **Textures:** apart from the Blender room's baked textures (below), every texture is generated at runtime — painted on an HTML canvas or computed from tileable noise in JavaScript (facade and ground texture arrays, foliage atlas, carbon weave, wave normals, livery, signs, tyre sidewalls) — and uploaded with mipmaps. The sky is computed in a shader. None are image files.
 * **Menu previews (`assets/previews/*.webp`):** screenshots of this project's own renderer, captured by `tests/make-previews.mjs`.
 * **`assets/stills/mumbai-gp-car.webp`:** a frame from this project's own renderer (Mumbai GP), used behind "One more thing" and as the framed picture in the landing page's room.
-* **The landing-page drive (`src/story/`):** street, cows, people, room and laptop are generated in code; the car is this project's procedural car. The room recreates Rhea's own desk with original stand-ins: a logo-free curved monitor and keyboard, a black-and-teal repaint of this project's car as the model car, a generic driver figurine, and "eat sleep code" set in the three.js Helvetiker font (helvetiker_bold.typeface.json, from the three.js examples, MIT).
+* **The landing-page drive (`src/story/`):** street, cows, people and the room's stand-in (shown until the Blender room below has loaded) are generated in code; the car is this project's procedural car. The stand-in recreates Rhea's own desk with original stand-ins: a logo-free curved monitor and keyboard, a black-and-teal repaint of this project's car as the model car, a generic driver figurine, and "eat sleep code" set in the three.js Helvetiker font (helvetiker_bold.typeface.json, from the three.js examples, MIT).
 * **`assets/stills/opening-wide.webp`, `opening-tall.webp`:** the drive's opening frame, rendered by this project (`node tests/opening-stills.mjs`); shown while the 3D starts up.
 * **`assets/models/street-kit.glb`:** parked cars and taxis, street lights, benches, bins, a hydrant, traffic cones, a barrel and a barrier, and boats for Marine Drive. All CC0 (public domain): cars, street furniture and boats by [Quaternius](https://quaternius.com/); the taxi and hatchback by [KayKit / Kay Lousberg](https://kaylousberg.com/); downloaded from [Poly Pizza](https://poly.pizza/). Packed into one file with meshopt compression (glTF-Transform) and re-materialled in code (`src/story/props.js`).
+
+## The room, modelled in Blender
+
+* **`assets/room/*.glb` and `assets/room/{shell,walls,floor,furniture,shelves,props}*.webp`:** Rhea's room, modelled for this project in Blender 5.2 (desk, chair, monitor on an arm, desk things, shelves, a hardtail bike, Lego-style F1 cars, prints, pinboard). All original models: no real logos, team liveries, brick-maker logos or minifigures, and the book spines show subjects only (no titles, authors or publishers). The night lighting is baked in Cycles into one texture per part (denoised with Blender's built-in OpenImageDenoise), and the meshes are Draco-compressed. `-s` files are the smaller textures phones load.
+* **Printed things in the room** (posters, prints, the sticky note, badge, lanyard, timetable, card, book spines): drawn by this project's scripts in the fonts that ship with Blender: Inter (SIL Open Font License 1.1) and DejaVu Sans Mono (Bitstream Vera / DejaVu font licence, free to use and redistribute). The handwriting is this project's own stroke font.
+* **`assets/room/view-{night,sunset,day}*.webp`, the view out of the back window:** rendered in Blender (Cycles) from real map data around Marine Drive, Mumbai: coastline, buildings and roads from OpenStreetMap, © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright), fetched through the Overpass API. The site credits OpenStreetMap in the footer and in the window's card. Building heights and colours, the promenade lights and the Chowpatty stalls are approximations added in the render.
+  * Moon (night): NASA Scientific Visualization Studio, "CGI Moon Kit", `lroc_color_2k.jpg` (LRO camera data), public domain as NASA imagery.
+  * Skies: [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) for sunset and [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) for day, both from Poly Haven, CC0. The sunset's sun direction was moved for the picture.
+* The Blender files and the downloaded sources stay out of the repository.
 
 ## Audio
 
