@@ -6,18 +6,20 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { ink, INK, PAPER } from './world.js?v=73';
+import { ink, INK, PAPER } from './world.js?v=74';
 
-const BASE = 'assets/room/';
+const BASE = 'assets/room/', V = '?v=74';   // V: a new bake, a new address (the CDN keeps old files)
 const PARTS = ['shell', 'walls', 'floor', 'furniture', 'shelves', 'props'];
 // Blender's frame starts at the centre of the desk top; the glTF export (y up) lands it here in the street's frame
 const ORIGIN = [12.725, 10.76, 329];
 // the back window's opening, and the camera the view was rendered with: looking out of it (+x), 4° down, 100° across
 const WIN = { x: 13.27, y: 11.58, z: 329, w: 1.8, h: 1.24 };
 const PITCH = 4 * Math.PI / 180, HALF = Math.tan(50 * Math.PI / 180), ASPECT = 1.8;
-// how the baked light changes with the sky outside (Cycles bounces more light round a white room than the approved
-// previews show, so night is held down to match them), and the red the attack turns it
-const TINT = { night: new THREE.Color(0.72, 0.72, 0.74), sunset: new THREE.Color(0.86, 0.8, 0.74), day: new THREE.Color(1, 1, 0.98) };
+// The bake (Cycles) bounces more warm light round a white room than the approved previews show, so it comes out pale
+// and flat. GRADE takes it back to the previews' look: fitted pixel for pixel against Blender renders from the site's
+// own cameras (colour = gain × baked^gamma, then saturation). GAIN is that fit's gain at night, a little more by day.
+const GRADE = { uGamma: { value: 1.59 }, uSat: { value: 1.1 } };
+const TINT = { night: new THREE.Color(0.49, 0.57, 0.69), sunset: new THREE.Color(0.58, 0.6, 0.62), day: new THREE.Color(0.56, 0.65, 0.78) };
 const RED = new THREE.Color(0.85, 0.24, 0.22);
 // the neon's glow: its tubes rendered flat in Blender and blurred, laid over the sign (the glass sleeves that make it
 // pink can't be baked)
@@ -29,6 +31,20 @@ function loadTexture(url) {
   return new Promise((ok, fail) => loader.load(url, img => {
     const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; ok(t);
   }, undefined, fail));
+}
+
+function bakedMaterial(map) {
+  const m = new THREE.MeshBasicMaterial({ map, toneMapped: false });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, GRADE);
+    sh.fragmentShader = 'uniform float uGamma, uSat;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+  vec4 baked = texture2D(map, vMapUv);
+  diffuseColor *= vec4(pow(max(baked.rgb, vec3(1e-6)), vec3(uGamma)), baked.a);
+  float bL = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  diffuseColor.rgb = max(mix(vec3(bL), diffuseColor.rgb, uSat), 0.0);`);
+  };
+  ink(m); m.customProgramCacheKey = () => 'baked';
+  return m;
 }
 
 function viewMaterial() {
@@ -55,14 +71,14 @@ export async function loadRoomKit({ renderer, small, screenTex, phoneTex }) {
   const group = new THREE.Group(); group.name = 'room-kit'; group.position.set(...ORIGIN);
   const mats = [];
   const part = async name => {
-    const [g, tex] = await Promise.all([gltf.loadAsync(`${BASE}${name}.glb`), loadTexture(`${BASE}${name}${suffix}.webp`)]);
+    const [g, tex] = await Promise.all([gltf.loadAsync(`${BASE}${name}.glb${V}`), loadTexture(`${BASE}${name}${suffix}.webp${V}`)]);
     renderer.initTexture(tex);
-    const m = ink(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); mats.push(m);
+    const m = bakedMaterial(tex); mats.push(m);
     g.scene.traverse(o => { if (o.isMesh) { o.material = m; o.userData.noEdges = true; } });
     return g.scene;
   };
   // the monitor and the phone keep their own UVs, for the canvases the site draws on them (flipped back to three's way up)
-  const live = gltf.loadAsync(`${BASE}live.glb`).then(g => {
+  const live = gltf.loadAsync(`${BASE}live.glb${V}`).then(g => {
     const got = {};
     g.scene.traverse(o => {
       if (!o.isMesh) return;
@@ -95,6 +111,7 @@ export async function loadRoomKit({ renderer, small, screenTex, phoneTex }) {
   view.material.uniforms.map.value = await sky('night');
   let want = 'night', alert = 0;
   const tint = () => { for (const m of mats) m.color.copy(TINT[want]).lerp(RED, alert); };
+  tint();
   return {
     group, view, screen: screens.screen, phone: screens.phone,
     /** night, sunset or day: the window's view, and the room's light with it */

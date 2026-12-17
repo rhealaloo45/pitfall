@@ -5,7 +5,7 @@
    When you take a seat at the desk it becomes a desktop: an icon per project, a terminal, the résumé.
    Its clocks keep Mumbai time. */
 import * as THREE from 'three';
-import { mumbai } from './mumbai.js?v=73';
+import { mumbai } from './mumbai.js?v=74';
 
 const W = 1600, H = 672;   // ~21:9
 const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;

@@ -10,16 +10,16 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildCar } from '../vehicle/car-model.js';
 import { CAR_SPEC } from '../vehicle/sim.js';
-import { INK, LINES, NIGHT, PAPER, ink, outline, freeze, mergeByMaterial, facadeMat, buildStreet, buildPotholes, buildCows, buildCrossing, buildWalkers, buildSky } from './world.js?v=73';
-import { buildRoom } from './room.js?v=73';
-import { loadRoomKit } from './roomkit.js?v=73';
-import { buildMarineDrive, along, LENGTH } from './marine.js?v=73';
-import { screenTex, drawScreen, setWallpaper } from './screen.js?v=73';
-import { loadKit, streetProps, marineProps } from './props.js?v=73';
-import { createExplore, useKitSpots } from './explore.js?v=73';
-import { mumbai } from './mumbai.js?v=73';
-import { buildRain } from './rain.js?v=73';
-import { sound } from './sound.js?v=73';
+import { INK, LINES, NIGHT, PAPER, ink, outline, freeze, mergeByMaterial, facadeMat, buildStreet, buildPotholes, buildCows, buildCrossing, buildWalkers, buildSky } from './world.js?v=74';
+import { buildRoom } from './room.js?v=74';
+import { loadRoomKit } from './roomkit.js?v=74';
+import { buildMarineDrive, along, LENGTH } from './marine.js?v=74';
+import { screenTex, drawScreen, setWallpaper } from './screen.js?v=74';
+import { loadKit, streetProps, marineProps } from './props.js?v=74';
+import { createExplore, useKitSpots } from './explore.js?v=74';
+import { mumbai } from './mumbai.js?v=74';
+import { buildRain } from './rain.js?v=74';
+import { sound } from './sound.js?v=74';
 const loaded = n => window.__load && window.__load(n);   // the "training" loader in the corner: epoch n of 10
 loaded(3);
 
